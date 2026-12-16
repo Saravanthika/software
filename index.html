@@ -20,7 +20,7 @@
     .auth-container h2 { text-align: center; color: #1e1e2d; margin-top: 0; margin-bottom: 20px; }
     .form-group { margin-bottom: 14px; }
     .form-group label, .modal-card label { display: block; font-size: 12px; font-weight: 600; color: #5e6278; margin-bottom: 5px; }
-    input[type="text"], input[type="date"], input[type="email"], input[type="password"], input[type="number"], select, textarea {
+    input[type="text"], input[type="date"], input[type="email"], input[type="password"], input[type="number"], input[type="tel"], select, textarea {
       padding: 9px 12px; border: 1px solid #e4e6ef; border-radius: 6px; font-size: 14px; box-sizing: border-box; width: 100%;
     }
     .btn { padding: 9px 16px; background: #3699ff; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 14px; }
@@ -70,10 +70,36 @@
     <form id="emailAuthForm">
       <div id="signupFields" style="display: none;">
         <div class="form-group">
-          <label>Salon / Display Name</label>
-          <input type="text" id="signupSalonName" placeholder="e.g. Tyche Salon R.S. Puram" />
+          <label>Name (enter "Owner" or "Manager" to register a salon, or your staff name)</label>
+          <input type="text" id="signupSalonName" placeholder="e.g. Owner, Manager, or Stylist Name" />
         </div>
+
+        <div id="ownerSalonFields" style="display: none;">
+          <div class="form-group">
+            <label>Salon Name</label>
+            <input type="text" id="ownerSalonBrandName" placeholder="e.g. Salon Name" />
+          </div>
+          <div class="form-group">
+            <label>Running Hours</label>
+            <select id="ownerRunningHours">
+              <option value="09:00 AM - 05:00 PM" selected>09:00 AM - 05:00 PM</option>
+              <option value="09:00 AM - 09:00 PM">09:00 AM - 09:00 PM</option>
+              <option value="10:00 AM - 08:00 PM">10:00 AM - 08:00 PM</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Salon Address</label>
+            <textarea id="ownerSalonAddress" rows="2" placeholder="Street, area, city, pin code"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Salon Phone Number</label>
+            <input type="tel" id="ownerSalonPhone" placeholder="10-digit salon phone number" />
+          </div>
+        </div>
+
+        <div id="staffLinkNotice" class="alert-info" style="display: none;"></div>
       </div>
+
       <div class="form-group">
         <label>Email</label>
         <input type="email" id="authEmail" required placeholder="you@example.com" />
@@ -113,7 +139,10 @@
       <!-- BOOKINGS TAB -->
       <div id="tab-bookings" class="tab-panel">
         <div class="header">
-          <div><h1 style="margin: 0;">📅 Appointments & Matrix</h1></div>
+          <div>
+            <h1 style="margin: 0;">📅 Appointments & Matrix</h1>
+            <div id="activeSalonMeta" style="font-size: 12px; color: #5e6278; margin-top: 4px;"></div>
+          </div>
           <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
             <label style="font-size: 12px; font-weight: 600; color: #5e6278;">Hours:
               <select id="hoursSelect" style="width: auto; margin-left: 6px;">
@@ -137,11 +166,11 @@
       <div id="tab-staff" class="tab-panel" style="display: none;">
         <div class="header">
           <h1 style="margin: 0;">🧑‍💼 Stylists Management</h1>
-          <button type="button" id="openAddStaffBtn" class="btn btn-success">+ Add Stylist</button>
+          <button type="button" id="openAddStaffBtn" class="btn btn-success">+ Add Staff</button>
         </div>
         <div class="card">
           <table class="data-table">
-            <thead><tr><th>Name</th><th>Gender</th><th>Services Provided</th><th>Actions</th></tr></thead>
+            <thead><tr><th>Name</th><th>Category</th><th>Gender</th><th>Services Provided</th><th>Actions</th></tr></thead>
             <tbody id="staffTableBody"></tbody>
           </table>
         </div>
@@ -181,6 +210,39 @@
         <p><strong>Cross-Stylist Add-on Check:</strong> Warns if an assigned stylist does not list an added service, prompting reassignment to a qualified stylist.</p>
         <p style="margin-bottom: 0;"><strong>Deletion Guard:</strong> Bookings marked <em>In progress</em> cannot be deleted; <em>At the store</em> deletions require a note.</p>
       </div>
+    </div>
+  </div>
+
+  <!-- OWNER GOOGLE SIGN-UP SALON DETAILS MODAL -->
+  <div id="ownerOnboardingModal" class="modal-overlay">
+    <div class="modal-card" style="max-width: 440px;">
+      <div class="modal-header">
+        <h3 style="margin: 0;">Owner Salon Details</h3>
+        <button type="button" class="close-btn" id="closeOwnerOnboardingBtn">✕</button>
+      </div>
+      <form id="ownerOnboardingForm" style="display: flex; flex-direction: column; gap: 12px;">
+        <div>
+          <label>Salon Name</label>
+          <input type="text" id="modalOwnerSalonName" required />
+        </div>
+        <div>
+          <label>Running Hours</label>
+          <select id="modalOwnerRunningHours">
+            <option value="09:00 AM - 05:00 PM" selected>09:00 AM - 05:00 PM</option>
+            <option value="09:00 AM - 09:00 PM">09:00 AM - 09:00 PM</option>
+            <option value="10:00 AM - 08:00 PM">10:00 AM - 08:00 PM</option>
+          </select>
+        </div>
+        <div>
+          <label>Salon Address</label>
+          <textarea id="modalOwnerSalonAddress" rows="2" required placeholder="Street, area, city, pin code"></textarea>
+        </div>
+        <div>
+          <label>Salon Phone Number</label>
+          <input type="tel" id="modalOwnerSalonPhone" required placeholder="10-digit salon phone number" />
+        </div>
+        <button type="submit" class="btn btn-success">Save Salon & Continue</button>
+      </form>
     </div>
   </div>
 
@@ -326,14 +388,22 @@
   <div id="staffModal" class="modal-overlay">
     <div class="modal-card" style="max-width: 400px;">
       <div class="modal-header">
-        <h3 style="margin: 0;">Add Stylist</h3>
+        <h3 style="margin: 0;">Add Staff</h3>
         <button class="close-btn" id="closeStaffModalBtn">✕</button>
       </div>
       <form id="addStaffForm" style="display: flex; flex-direction: column; gap: 12px;">
-        <div><label>Stylist Name</label><input type="text" id="staffNameInput" required /></div>
+        <div><label>Name</label><input type="text" id="staffNameInput" required /></div>
+        <div>
+          <label>Category</label>
+          <select id="staffCategoryInput">
+            <option value="stylist" selected>Stylist</option>
+            <option value="beautician">Beautician</option>
+            <option value="manager">Manager</option>
+          </select>
+        </div>
         <div><label>Gender</label><select id="staffGenderInput"><option value="Female">Female</option><option value="Male">Male</option></select></div>
         <div><label>Services They Do (Comma separated)</label><input type="text" id="staffServicesInput" placeholder="e.g. Quick Trim, Facial Glow" required /></div>
-        <button type="submit" class="btn btn-success">Save Stylist</button>
+        <button type="submit" class="btn btn-success">Save Staff</button>
       </form>
     </div>
   </div>
@@ -342,15 +412,23 @@
   <div id="editStaffModal" class="modal-overlay">
     <div class="modal-card" style="max-width: 400px;">
       <div class="modal-header">
-        <h3 style="margin: 0;">Edit Stylist</h3>
+        <h3 style="margin: 0;">Edit Staff</h3>
         <button class="close-btn" id="closeEditStaffModalBtn">✕</button>
       </div>
       <form id="editStaffForm" style="display: flex; flex-direction: column; gap: 12px;">
         <input type="hidden" id="editStaffDocId" />
-        <div><label>Stylist Name</label><input type="text" id="editStaffNameInput" required /></div>
+        <div><label>Name</label><input type="text" id="editStaffNameInput" required /></div>
+        <div>
+          <label>Category</label>
+          <select id="editStaffCategoryInput">
+            <option value="stylist">Stylist</option>
+            <option value="beautician">Beautician</option>
+            <option value="manager">Manager</option>
+          </select>
+        </div>
         <div><label>Gender</label><select id="editStaffGenderInput"><option value="Female">Female</option><option value="Male">Male</option></select></div>
         <div><label>Services They Do (Comma separated)</label><input type="text" id="editStaffServicesInput" required /></div>
-        <button type="submit" class="btn btn-success">Update Stylist</button>
+        <button type="submit" class="btn btn-success">Update Staff</button>
       </form>
     </div>
   </div>
@@ -371,6 +449,8 @@
       getFirestore,
       collection,
       doc,
+      setDoc,
+      getDoc,
       addDoc,
       updateDoc,
       deleteDoc,
@@ -400,9 +480,9 @@
     ];
 
     const DEFAULT_STAFF = [
-      { name: "stylist 1", gender: "Female", services: ["Quick Trim", "Haircut & Styling"] },
-      { name: "stylist 2", gender: "Male", services: ["Quick Trim", "Haircut & Styling"] },
-      { name: "stylist 3", gender: "Female", services: ["Facial Glow"] }
+      { name: "stylist 1", category: "stylist", gender: "Female", services: ["Quick Trim", "Haircut & Styling"] },
+      { name: "stylist 2", category: "stylist", gender: "Male", services: ["Quick Trim", "Haircut & Styling"] },
+      { name: "stylist 3", category: "beautician", gender: "Female", services: ["Facial Glow"] }
     ];
 
     const DEFAULT_CUSTOMERS = [
@@ -410,6 +490,8 @@
     ];
 
     let currentUser = null;
+    let activeSalonOwnerUid = null;
+    let pendingGoogleOwnerUser = null;
     let isSignupMode = false;
     let viewMode = "grid";
     let salonHours = "09:00 AM - 05:00 PM";
@@ -441,6 +523,99 @@
       const infoEl = document.getElementById("authInfo");
       if (errEl) errEl.style.display = "none";
       if (infoEl) infoEl.style.display = "none";
+    }
+
+    function isOwnerOrManagerName(nameVal) {
+      const normalized = String(nameVal || "").trim().toLowerCase();
+      return normalized === "owner" || normalized === "manager";
+    }
+
+    function syncSignupModeFields() {
+      const nameInput = document.getElementById("signupSalonName");
+      const ownerBox = document.getElementById("ownerSalonFields");
+      const noticeBox = document.getElementById("staffLinkNotice");
+      if (!nameInput || !ownerBox || !noticeBox) return;
+
+      if (!isSignupMode) {
+        ownerBox.style.display = "none";
+        noticeBox.style.display = "none";
+        return;
+      }
+
+      const isOwnerRole = isOwnerOrManagerName(nameInput.value);
+      ownerBox.style.display = isOwnerRole ? "block" : "none";
+      document.getElementById("ownerSalonBrandName").required = isOwnerRole;
+      document.getElementById("ownerSalonAddress").required = isOwnerRole;
+      document.getElementById("ownerSalonPhone").required = isOwnerRole;
+
+      if (!isOwnerRole) {
+        noticeBox.textContent =
+          "Staff sign-up checks if your name or email is listed in a salon owner's staff profile. Otherwise, please let the owner or manager sign up first.";
+        noticeBox.style.display = "block";
+      } else {
+        noticeBox.style.display = "none";
+      }
+    }
+
+    function applySalonHoursSelection(hoursVal) {
+      salonHours = hoursVal || "09:00 AM - 05:00 PM";
+      const select = document.getElementById("hoursSelect");
+      if (select) {
+        if (!Array.from(select.options).some((o) => o.value === salonHours)) {
+          const opt = document.createElement("option");
+          opt.value = salonHours;
+          opt.textContent = salonHours;
+          select.appendChild(opt);
+        }
+        select.value = salonHours;
+      }
+    }
+
+    function renderSalonMeta(profileData) {
+      const metaEl = document.getElementById("activeSalonMeta");
+      if (!metaEl) return;
+      const s = profileData?.salon;
+      if (s && (s.name || s.address || s.phone)) {
+        const parts = [
+          s.name ? `<strong>${escapeHtml(s.name)}</strong>` : "",
+          s.runningHours ? `Hours: ${escapeHtml(s.runningHours)}` : "",
+          s.phone ? `Tel: ${escapeHtml(s.phone)}` : "",
+          s.address ? escapeHtml(s.address) : ""
+        ].filter(Boolean);
+        metaEl.innerHTML = parts.join(" • ");
+      } else if (profileData?.salonName) {
+        metaEl.innerHTML = `Salon: <strong>${escapeHtml(profileData.salonName)}</strong>`;
+      } else {
+        metaEl.innerHTML = "";
+      }
+    }
+
+    async function findMatchingSalonOwner(enteredName, enteredEmail) {
+      const normName = String(enteredName || "").trim().toLowerCase();
+      const normEmail = String(enteredEmail || "").trim().toLowerCase();
+
+      const usersSnap = await getDocs(collection(db, "users"));
+      for (const userDoc of usersSnap.docs) {
+        const uData = userDoc.data() || {};
+        if (uData.role !== "owner") continue;
+
+        const staffSnap = await getDocs(collection(db, "users", userDoc.id, "staff"));
+        const matched = staffSnap.docs.some((stDoc) => {
+          const st = stDoc.data() || {};
+          const stName = String(st.name || "").trim().toLowerCase();
+          const stEmail = String(st.email || "").trim().toLowerCase();
+          return (normName && stName === normName) || (normEmail && stEmail === normEmail);
+        });
+
+        if (matched) {
+          return {
+            ownerUid: userDoc.id,
+            salonName: uData.salon?.name || uData.displayName || "Salon",
+            runningHours: uData.salon?.runningHours || "09:00 AM - 05:00 PM"
+          };
+        }
+      }
+      return null;
     }
 
     function generateTimeSlots(hoursStr) {
@@ -489,6 +664,8 @@
     }
 
     // Auth listeners
+    document.getElementById("signupSalonName")?.addEventListener("input", syncSignupModeFields);
+
     document.getElementById("toggleAuthModeBtn")?.addEventListener("click", (e) => {
       e.preventDefault();
       clearAuthMessages();
@@ -499,6 +676,7 @@
       document.getElementById("toggleAuthModeBtn").textContent = isSignupMode
         ? "Already have an account? Log In"
         : "New here? Create an account";
+      syncSignupModeFields();
     });
 
     document.getElementById("emailAuthForm")?.addEventListener("submit", async (e) => {
@@ -506,15 +684,48 @@
       clearAuthMessages();
       const email = document.getElementById("authEmail").value.trim();
       const password = document.getElementById("authPassword").value;
+
       try {
-        if (isSignupMode) {
-          const salonName = document.getElementById("signupSalonName").value.trim();
+        if (!isSignupMode) {
+          await signInWithEmailAndPassword(auth, email, password);
+          return;
+        }
+
+        const enteredName = document.getElementById("signupSalonName").value.trim();
+        if (isOwnerOrManagerName(enteredName)) {
+          const salonName = document.getElementById("ownerSalonBrandName").value.trim();
+          const runningHours = document.getElementById("ownerRunningHours").value;
+          const address = document.getElementById("ownerSalonAddress").value.trim();
+          const phone = document.getElementById("ownerSalonPhone").value.trim();
+
           const cred = await createUserWithEmailAndPassword(auth, email, password);
           if (salonName) {
             await updateProfile(cred.user, { displayName: salonName });
           }
+          await setDoc(doc(db, "users", cred.user.uid), {
+            email,
+            displayName: salonName || enteredName,
+            role: "owner",
+            salon: { name: salonName, runningHours, address, phone }
+          }, { merge: true });
+          applySalonHoursSelection(runningHours);
         } else {
-          await signInWithEmailAndPassword(auth, email, password);
+          const matchedSalon = await findMatchingSalonOwner(enteredName, email);
+          if (!matchedSalon) {
+            showAuthError("Please let the owner or manager sign up first.");
+            return;
+          }
+          const cred = await createUserWithEmailAndPassword(auth, email, password);
+          if (enteredName) {
+            await updateProfile(cred.user, { displayName: enteredName });
+          }
+          await setDoc(doc(db, "users", cred.user.uid), {
+            email,
+            displayName: enteredName || email,
+            role: "staff",
+            salonOwnerUid: matchedSalon.ownerUid,
+            salonName: matchedSalon.salonName
+          }, { merge: true });
         }
       } catch (err) {
         showAuthError(err.message);
@@ -524,10 +735,79 @@
     document.getElementById("googleSignInBtn")?.addEventListener("click", async () => {
       clearAuthMessages();
       try {
-        await signInWithPopup(auth, googleProvider);
+        const cred = await signInWithPopup(auth, googleProvider);
+        const user = cred.user;
+        const userDocRef = doc(db, "users", user.uid);
+        const existingSnap = await getDoc(userDocRef);
+
+        if (isSignupMode) {
+          const enteredName = document.getElementById("signupSalonName").value.trim();
+          if (isOwnerOrManagerName(enteredName)) {
+            pendingGoogleOwnerUser = user;
+            document.getElementById("modalOwnerSalonName").value = user.displayName || "";
+            document.getElementById("modalOwnerRunningHours").value = "09:00 AM - 05:00 PM";
+            document.getElementById("modalOwnerSalonAddress").value = "";
+            document.getElementById("modalOwnerSalonPhone").value = "";
+            document.getElementById("ownerOnboardingModal").style.display = "flex";
+            return;
+          }
+
+          const matchedSalon = await findMatchingSalonOwner(enteredName || user.displayName, user.email || "");
+          if (!matchedSalon) {
+            await signOut(auth);
+            showAuthError("Please let the owner or manager sign up first.");
+            return;
+          }
+
+          await setDoc(userDocRef, {
+            email: user.email || "",
+            displayName: enteredName || user.displayName || user.email || "Staff",
+            role: "staff",
+            salonOwnerUid: matchedSalon.ownerUid,
+            salonName: matchedSalon.salonName
+          }, { merge: true });
+        } else if (!existingSnap.exists()) {
+          await setDoc(userDocRef, {
+            email: user.email || "",
+            displayName: user.displayName || user.email || "User",
+            role: "owner"
+          }, { merge: true });
+        }
       } catch (err) {
         showAuthError(err.message);
       }
+    });
+
+    document.getElementById("closeOwnerOnboardingBtn")?.addEventListener("click", async () => {
+      document.getElementById("ownerOnboardingModal").style.display = "none";
+      pendingGoogleOwnerUser = null;
+      await signOut(auth);
+    });
+
+    document.getElementById("ownerOnboardingForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const targetUser = pendingGoogleOwnerUser || auth.currentUser;
+      if (!targetUser) return;
+
+      const salonName = document.getElementById("modalOwnerSalonName").value.trim();
+      const runningHours = document.getElementById("modalOwnerRunningHours").value;
+      const address = document.getElementById("modalOwnerSalonAddress").value.trim();
+      const phone = document.getElementById("modalOwnerSalonPhone").value.trim();
+
+      if (salonName) {
+        await updateProfile(targetUser, { displayName: salonName });
+      }
+      await setDoc(doc(db, "users", targetUser.uid), {
+        email: targetUser.email || "",
+        displayName: salonName,
+        role: "owner",
+        salon: { name: salonName, runningHours, address, phone }
+      }, { merge: true });
+
+      applySalonHoursSelection(runningHours);
+      pendingGoogleOwnerUser = null;
+      document.getElementById("ownerOnboardingModal").style.display = "none";
+      await setupWorkspaceForUser(targetUser);
     });
 
     document.getElementById("logoutBtn")?.addEventListener("click", async () => {
@@ -576,29 +856,29 @@
       document.getElementById("boltModal").style.display = "none";
     });
 
-    async function seedStarterDataIfEmpty(uid) {
+    async function seedStarterDataIfEmpty(ownerUid) {
       const [sSnap, stSnap, cSnap] = await Promise.all([
-        getDocs(collection(db, "users", uid, "services")),
-        getDocs(collection(db, "users", uid, "staff")),
-        getDocs(collection(db, "users", uid, "customers"))
+        getDocs(collection(db, "users", ownerUid, "services")),
+        getDocs(collection(db, "users", ownerUid, "staff")),
+        getDocs(collection(db, "users", ownerUid, "customers"))
       ]);
       if (sSnap.empty) {
-        for (const item of DEFAULT_SERVICES) await addDoc(collection(db, "users", uid, "services"), item);
+        for (const item of DEFAULT_SERVICES) await addDoc(collection(db, "users", ownerUid, "services"), item);
       }
       if (stSnap.empty) {
-        for (const item of DEFAULT_STAFF) await addDoc(collection(db, "users", uid, "staff"), item);
+        for (const item of DEFAULT_STAFF) await addDoc(collection(db, "users", ownerUid, "staff"), item);
       }
       if (cSnap.empty) {
-        for (const item of DEFAULT_CUSTOMERS) await addDoc(collection(db, "users", uid, "customers"), item);
+        for (const item of DEFAULT_CUSTOMERS) await addDoc(collection(db, "users", ownerUid, "customers"), item);
       }
     }
 
-    function attachFirestoreListeners(uid) {
+    function attachFirestoreListeners(ownerUid) {
       unsubscribes.forEach((fn) => fn());
       unsubscribes = [];
 
       unsubscribes.push(
-        onSnapshot(collection(db, "users", uid, "services"), (snap) => {
+        onSnapshot(collection(db, "users", ownerUid, "services"), (snap) => {
           servicesList = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
           populateServiceSelects();
           renderServicesTable();
@@ -607,8 +887,8 @@
       );
 
       unsubscribes.push(
-        onSnapshot(collection(db, "users", uid, "staff"), (snap) => {
-          staffList = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        onSnapshot(collection(db, "users", ownerUid, "staff"), (snap) => {
+          staffList = snap.docs.map((d) => ({ id: d.id, category: "stylist", ...d.data() }));
           populateEditStaffSelect();
           renderStaffTable();
           renderBookings();
@@ -616,14 +896,14 @@
       );
 
       unsubscribes.push(
-        onSnapshot(collection(db, "users", uid, "customers"), (snap) => {
+        onSnapshot(collection(db, "users", ownerUid, "customers"), (snap) => {
           customersList = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
           renderCustomersTable();
         })
       );
 
       unsubscribes.push(
-        onSnapshot(collection(db, "users", uid, "bookings"), (snap) => {
+        onSnapshot(collection(db, "users", ownerUid, "bookings"), (snap) => {
           bookingsList = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
           renderBookings();
         })
@@ -652,8 +932,11 @@
 
     function populateEditStaffSelect() {
       const sel = document.getElementById("editBookingStaff");
-      sel.innerHTML = staffList.map((st) =>
-        `<option value="${escapeHtml(st.name)}">${escapeHtml(st.name)} (Can do: ${escapeHtml((st.services || []).join(", "))})</option>`
+      const bookableStaff = staffList.filter(
+        (st) => String(st.category || "stylist").trim().toLowerCase() !== "manager"
+      );
+      sel.innerHTML = bookableStaff.map((st) =>
+        `<option value="${escapeHtml(st.name)}">${escapeHtml(st.name)} [${escapeHtml(st.category || "stylist")}] (Can do: ${escapeHtml((st.services || []).join(", "))})</option>`
       ).join("");
     }
 
@@ -669,6 +952,9 @@
       if (!container) return;
       const timeSlots = generateTimeSlots(salonHours);
       const enriched = bookingsList.map((b) => ({ ...b, duration_slots: computeBookingSlots(b) }));
+      const gridStaff = staffList.filter(
+        (st) => String(st.category || "stylist").trim().toLowerCase() !== "manager"
+      );
 
       if (viewMode === "timeline") {
         if (!enriched.length) {
@@ -682,7 +968,7 @@
               <div>
                 <span class="badge" style="background: #3699ff; color: white;">${escapeHtml(b.datetime || "")}</span>
                 <h4 style="margin: 6px 0;">${escapeHtml(b.customer)} (${escapeHtml(b.country_code || "+91")} ${escapeHtml(b.customer_phone || "")}) — <span style="color: #1bc5bd;">${escapeHtml(b.service)}${b.additional_service ? " + " + escapeHtml(b.additional_service) : ""}</span></h4>
-                <p style="margin: 0; font-size: 13px; color: #7e8299;">Stylist: <strong>${escapeHtml(b.staff)}</strong> | Slot: ${escapeHtml(timeSlots[Number(b.start_slot)] || "—")} | Status: <strong>${escapeHtml(b.status)}</strong></p>
+                <p style="margin: 0; font-size: 13px; color: #7e8299;">Staff: <strong>${escapeHtml(b.staff)}</strong> | Slot: ${escapeHtml(timeSlots[Number(b.start_slot)] || "—")} | Status: <strong>${escapeHtml(b.status)}</strong></p>
               </div>
               <div style="display: flex; gap: 8px; align-items: center;">
                 <strong style="color: #1bc5bd;">₹${Number(b.amount || 0)}</strong>
@@ -694,10 +980,10 @@
         `).join("")}</div>`;
       } else {
         const headCols = [`<th style="width: 110px;">⏰ Time Slot</th>`]
-          .concat(staffList.map((st) => `<th>${escapeHtml(st.name)}</th>`)).join("");
+          .concat(gridStaff.map((st) => `<th>${escapeHtml(st.name)} <span style="font-weight: 400; font-size: 10px;">(${escapeHtml(st.category || "stylist")})</span></th>`)).join("");
 
         const rows = timeSlots.map((slotLabel, idx) => {
-          const cells = staffList.map((st) => {
+          const cells = gridStaff.map((st) => {
             let matched = null;
             let blocked = false;
             for (const b of enriched) {
@@ -785,12 +1071,12 @@
 
     document.getElementById("addBookingForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!currentUser) return;
+      if (!currentUser || !activeSalonOwnerUid) return;
       const customerName = document.getElementById("bookingCustomerName").value.trim();
       const customerPhone = document.getElementById("bookingPhoneInput").value.trim();
       const serviceName = document.getElementById("bookingServiceSelect").value;
 
-      await addDoc(collection(db, "users", currentUser.uid, "bookings"), {
+      await addDoc(collection(db, "users", activeSalonOwnerUid, "bookings"), {
         datetime: new Date().toLocaleString("en-IN", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }),
         customer: customerName,
         country_code: document.getElementById("bookingCountryCode").value,
@@ -808,7 +1094,7 @@
         (c) => String(c.phone || "") === customerPhone || String(c.name || "").toLowerCase() === customerName.toLowerCase()
       );
       if (!existingCust) {
-        await addDoc(collection(db, "users", currentUser.uid, "customers"), {
+        await addDoc(collection(db, "users", activeSalonOwnerUid, "customers"), {
           name: customerName,
           gender: "Female",
           phone: customerPhone,
@@ -816,7 +1102,7 @@
         });
       } else {
         const updatedPast = Array.isArray(existingCust.past_services) ? [...existingCust.past_services, serviceName] : [serviceName];
-        await updateDoc(doc(db, "users", currentUser.uid, "customers", existingCust.id), { past_services: updatedPast });
+        await updateDoc(doc(db, "users", activeSalonOwnerUid, "customers", existingCust.id), { past_services: updatedPast });
       }
 
       e.target.reset();
@@ -834,8 +1120,11 @@
       }
       const stObj = staffList.find((s) => String(s.name || "").trim().toLowerCase() === staffName);
       if (stObj && Array.isArray(stObj.services) && !stObj.services.includes(addService)) {
-        const qualified = staffList.filter((s) => (s.services || []).includes(addService)).map((s) => s.name).join(", ");
-        warningBox.textContent = `⚠️ Current stylist (${staffName}) is not listed for "${addService}". Qualified stylists: ${qualified || "None listed"}.`;
+        const qualified = staffList
+          .filter((s) => String(s.category || "stylist").trim().toLowerCase() !== "manager" && (s.services || []).includes(addService))
+          .map((s) => s.name)
+          .join(", ");
+        warningBox.textContent = `⚠️ Current staff (${staffName}) is not listed for "${addService}". Qualified staff: ${qualified || "None listed"}.`;
         warningBox.style.display = "block";
       } else {
         warningBox.style.display = "none";
@@ -882,9 +1171,9 @@
 
     document.getElementById("editBookingForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!currentUser) return;
+      if (!currentUser || !activeSalonOwnerUid) return;
       const docId = document.getElementById("editBookingDocId").value;
-      await updateDoc(doc(db, "users", currentUser.uid, "bookings", docId), {
+      await updateDoc(doc(db, "users", activeSalonOwnerUid, "bookings", docId), {
         customer: document.getElementById("editBookingCustomer").value.trim(),
         country_code: document.getElementById("editBookingCountryCode").value,
         customer_phone: document.getElementById("editBookingPhone").value.trim(),
@@ -900,7 +1189,7 @@
     });
 
     async function handleDeleteBookingClick(bookingId) {
-      if (!currentUser) return;
+      if (!currentUser || !activeSalonOwnerUid) return;
       const b = bookingsList.find((item) => item.id === bookingId);
       if (!b) return;
 
@@ -914,7 +1203,7 @@
         document.getElementById("deleteReasonInput").value = "";
         document.getElementById("deleteReasonModal").style.display = "flex";
       } else if (confirm("Are you sure you want to delete this booking?")) {
-        await deleteDoc(doc(db, "users", currentUser.uid, "bookings", b.id));
+        await deleteDoc(doc(db, "users", activeSalonOwnerUid, "bookings", b.id));
       }
     }
 
@@ -924,10 +1213,10 @@
 
     document.getElementById("deleteReasonForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!currentUser) return;
+      if (!currentUser || !activeSalonOwnerUid) return;
       const docId = document.getElementById("deleteBookingDocId").value;
       const reason = document.getElementById("deleteReasonInput").value.trim();
-      await deleteDoc(doc(db, "users", currentUser.uid, "bookings", docId));
+      await deleteDoc(doc(db, "users", activeSalonOwnerUid, "bookings", docId));
       document.getElementById("deleteReasonModal").style.display = "none";
       alert(`Deleted "At the store" booking. Recorded reason: ${reason}`);
     });
@@ -941,10 +1230,11 @@
     });
     document.getElementById("addStaffForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!currentUser) return;
+      if (!currentUser || !activeSalonOwnerUid) return;
       const servicesArr = document.getElementById("staffServicesInput").value.split(",").map((s) => s.trim()).filter(Boolean);
-      await addDoc(collection(db, "users", currentUser.uid, "staff"), {
+      await addDoc(collection(db, "users", activeSalonOwnerUid, "staff"), {
         name: document.getElementById("staffNameInput").value.trim(),
+        category: document.getElementById("staffCategoryInput").value,
         gender: document.getElementById("staffGenderInput").value,
         services: servicesArr
       });
@@ -957,11 +1247,12 @@
     });
     document.getElementById("editStaffForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!currentUser) return;
+      if (!currentUser || !activeSalonOwnerUid) return;
       const docId = document.getElementById("editStaffDocId").value;
       const servicesArr = document.getElementById("editStaffServicesInput").value.split(",").map((s) => s.trim()).filter(Boolean);
-      await updateDoc(doc(db, "users", currentUser.uid, "staff", docId), {
+      await updateDoc(doc(db, "users", activeSalonOwnerUid, "staff", docId), {
         name: document.getElementById("editStaffNameInput").value.trim(),
+        category: document.getElementById("editStaffCategoryInput").value,
         gender: document.getElementById("editStaffGenderInput").value,
         services: servicesArr
       });
@@ -974,6 +1265,7 @@
       tbody.innerHTML = staffList.map((st) => `
         <tr>
           <td><strong>${escapeHtml(st.name)}</strong></td>
+          <td><span class="badge" style="background: #eef6ff; color: #3699ff;">${escapeHtml(st.category || "stylist")}</span></td>
           <td>${escapeHtml(st.gender || "")}</td>
           <td>${escapeHtml((st.services || []).join(", "))}</td>
           <td>
@@ -989,6 +1281,7 @@
           if (!st) return;
           document.getElementById("editStaffDocId").value = st.id;
           document.getElementById("editStaffNameInput").value = st.name || "";
+          document.getElementById("editStaffCategoryInput").value = st.category || "stylist";
           document.getElementById("editStaffGenderInput").value = st.gender || "Female";
           document.getElementById("editStaffServicesInput").value = (st.services || []).join(", ");
           document.getElementById("editStaffModal").style.display = "flex";
@@ -997,9 +1290,9 @@
 
       tbody.querySelectorAll(".del-st-btn").forEach((btn) => {
         btn.addEventListener("click", async () => {
-          if (!currentUser) return;
-          if (confirm("Delete stylist?")) {
-            await deleteDoc(doc(db, "users", currentUser.uid, "staff", btn.dataset.id));
+          if (!currentUser || !activeSalonOwnerUid) return;
+          if (confirm("Delete staff member?")) {
+            await deleteDoc(doc(db, "users", activeSalonOwnerUid, "staff", btn.dataset.id));
           }
         });
       });
@@ -1031,22 +1324,50 @@
       `).join("");
     }
 
+    async function setupWorkspaceForUser(user) {
+      const profileSnap = await getDoc(doc(db, "users", user.uid));
+      const profileData = profileSnap.exists() ? profileSnap.data() : {};
+
+      activeSalonOwnerUid = profileData.salonOwnerUid || user.uid;
+      let ownerData = profileData;
+
+      if (profileData.salonOwnerUid) {
+        const ownerSnap = await getDoc(doc(db, "users", profileData.salonOwnerUid));
+        if (ownerSnap.exists()) {
+          ownerData = ownerSnap.data();
+        }
+      }
+
+      if (ownerData?.salon?.runningHours) {
+        applySalonHoursSelection(ownerData.salon.runningHours);
+      }
+      renderSalonMeta(ownerData);
+
+      document.getElementById("authSection").style.display = "none";
+      document.getElementById("appSection").style.display = "block";
+      const label = profileData.displayName || user.displayName || user.email || "User";
+      document.getElementById("userLabel").textContent = label;
+      document.getElementById("userAvatar").textContent = label.charAt(0).toUpperCase();
+
+      await seedStarterDataIfEmpty(activeSalonOwnerUid);
+      attachFirestoreListeners(activeSalonOwnerUid);
+    }
+
     onAuthStateChanged(auth, async (user) => {
       currentUser = user;
       unsubscribes.forEach((fn) => fn());
       unsubscribes = [];
 
       if (user) {
-        document.getElementById("authSection").style.display = "none";
-        document.getElementById("appSection").style.display = "block";
-        const label = user.displayName || user.email || "User";
-        document.getElementById("userLabel").textContent = label;
-        document.getElementById("userAvatar").textContent = label.charAt(0).toUpperCase();
-        await seedStarterDataIfEmpty(user.uid);
-        attachFirestoreListeners(user.uid);
+        if (pendingGoogleOwnerUser && pendingGoogleOwnerUser.uid === user.uid) {
+          return;
+        }
+        await setupWorkspaceForUser(user);
       } else {
+        activeSalonOwnerUid = null;
         document.getElementById("appSection").style.display = "none";
         document.getElementById("authSection").style.display = "block";
+        syncSignupModeFields();
       }
     });
   </script>
