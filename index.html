@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tyche — Salon Booking &amp; Management</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; padding: 24px; background: #f6f7fb; color: #1b1f24; }
+    .container { max-width: 760px; margin: 0 auto; }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e1e4e8;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 18px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    }
+    h1, h2 { margin-top: 0; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+    input, select, button {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      font-size: 14px;
+    }
+    input, select { flex: 1; min-width: 180px; }
+    button {
+      background: #111827;
+      color: #ffffff;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button:hover { background: #273244; }
+    button.secondary { background: #e2e8f0; color: #0f172a; }
+    button.secondary:hover { background: #cbd5e1; }
+    .status { font-size: 13px; color: #475569; margin-top: 8px; }
+    .hidden { display: none; }
+    .booking-item {
+      border-top: 1px solid #e2e4e8;
+      padding: 10px 0;
+      font-size: 14px;
+    }
+    .booking-item:first-child { border-top: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>Tyche</h1>
+      <p id="auth-status" class="status">Checking sign-in status...</p>
+      <button id="logout-btn" class="secondary hidden" type="button">Sign out</button>
+    </div>
+
+    <!-- Login & Sign-Up Card -->
+    <div id="auth-card" class="card">
+      <h2>Sign in to book</h2>
+      <div class="row">
+        <button id="google-btn" type="button">Continue with Google</button>
+      </div>
+      <hr style="border: none; border-top: 1px solid #e2e4e8; margin: 16px 0;" />
+      <div class="row">
+        <input id="email-input" type="email" placeholder="Email address" autocomplete="email" />
+        <input id="password-input" type="password" placeholder="Password (6+ chars)" autocomplete="current-password" />
+      </div>
+      <div class="row">
+        <button id="email-signin-btn" type="button">Sign in with Email</button>
+        <button id="email-signup-btn" class="secondary" type="button">Create account</button>
+      </div>
+      <p id="auth-error" class="status" style="color: #b91c1c;"></p>
+    </div>
+
+    <!-- Booking Form Card (visible once signed in) -->
+    <div id="booking-card" class="card hidden">
+      <h2>New Appointment</h2>
+      <form id="booking-form">
+        <div class="row">
+          <input id="customer-name" type="text" placeholder="Customer name" required />
+          <input id="customer-phone" type="tel" placeholder="Phone number" required />
+        </div>
+        <div class="row">
+          <input id="service-name" type="text" placeholder="Service (e.g., Haircut, Facial)" required />
+          <input id="appointment-date" type="date" required />
+          <input id="appointment-time" type="time" required />
+        </div>
+        <button type="submit">Save Appointment</button>
+      </form>
+      <p id="booking-message" class="status"></p>
+    </div>
+
+    <!-- Appointments List Card -->
+    <div id="bookings-list-card" class="card hidden">
+      <h2>Booked Appointments</h2>
+      <div id="bookings-list"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      addDoc,
+      query,
+      where,
+      onSnapshot,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCDnFl00nVIHXGHQwijzOBLNn8tN3fIGi0",
+      authDomain: "tyche-software.firebaseapp.com",
+      projectId: "tyche-software",
+      storageBucket: "tyche-software.firebasestorage.app",
+      messagingSenderId: "603140031980",
+      appId: "1:603140031980:web:6a2f4bd0537d6cfce46cc9",
+      measurementId: "G-H2HQ9MPWTS"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const googleProvider = new GoogleAuthProvider();
+
+    const authStatus = document.getElementById("auth-status");
+    const authError = document.getElementById("auth-error");
+    const authCard = document.getElementById("auth-card");
+    const bookingCard = document.getElementById("booking-card");
+    const bookingsListCard = document.getElementById("bookings-list-card");
+    const bookingsList = document.getElementById("bookings-list");
+    const logoutBtn = document.getElementById("logout-btn");
+    const bookingMessage = document.getElementById("booking-message");
+
+    let unsubscribeBookings = null;
+
+    document.getElementById("google-btn").addEventListener("click", async () => {
+      authError.textContent = "";
+      try {
+        await signInWithPopup(auth, googleProvider);
+      } catch (err) {
+        authError.textContent = err.message;
+      }
+    });
+
+    document.getElementById("email-signin-btn").addEventListener("click", async () => {
+      authError.textContent = "";
+      const email = document.getElementById("email-input").value.trim();
+      const password = document.getElementById("password-input").value;
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+      } catch (err) {
+        authError.textContent = err.message;
+      }
+    });
+
+    document.getElementById("email-signup-btn").addEventListener("click", async () => {
+      authError.textContent = "";
+      const email = document.getElementById("email-input").value.trim();
+      const password = document.getElementById("password-input").value;
+      try {
+        await createUserWithEmailAndPassword(auth, email, password);
+      } catch (err) {
+        authError.textContent = err.message;
+      }
+    });
+
+    logoutBtn.addEventListener("click", async () => {
+      await signOut(auth);
+    });
+
+    onAuthStateChanged(auth, (user) => {
+      if (unsubscribeBookings) {
+        unsubscribeBookings();
+        unsubscribeBookings = null;
+      }
+
+      if (user) {
+        authStatus.textContent = `Signed in as ${user.email || user.displayName || user.uid}`;
+        logoutBtn.classList.remove("hidden");
+        authCard.classList.add("hidden");
+        bookingCard.classList.remove("hidden");
+        bookingsListCard.classList.remove("hidden");
+
+        const q = query(collection(db, "bookings"), where("userId", "==", user.uid));
+        unsubscribeBookings = onSnapshot(q, (snapshot) => {
+          if (snapshot.empty) {
+            bookingsList.innerHTML = "<p class='status'>No appointments yet.</p>";
+            return;
+          }
+          bookingsList.innerHTML = snapshot.docs.map((doc) => {
+            const d = doc.data();
+            return `
+              <div class="booking-item">
+                <strong>${d.service || ""}</strong> — ${d.customerName || ""} (${d.phone || ""})<br />
+                <span class="status">${d.date || ""} at ${d.time || ""}</span>
+              </div>
+            `;
+          }).join("");
+        });
+      } else {
+        authStatus.textContent = "Not signed in";
+        logoutBtn.classList.add("hidden");
+        authCard.classList.remove("hidden");
+        bookingCard.classList.add("hidden");
+        bookingsListCard.classList.add("hidden");
+      }
+    });
+
+    document.getElementById("booking-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      bookingMessage.textContent = "";
+      const user = auth.currentUser;
+      if (!user) return;
+
+      try {
+        await addDoc(collection(db, "bookings"), {
+          userId: user.uid,
+          customerName: document.getElementById("customer-name").value.trim(),
+          phone: document.getElementById("customer-phone").value.trim(),
+          service: document.getElementById("service-name").value.trim(),
+          date: document.getElementById("appointment-date").value,
+          time: document.getElementById("appointment-time").value,
+          createdAt: serverTimestamp()
+        });
+        e.target.reset();
+        bookingMessage.textContent = "Appointment saved!";
+      } catch (err) {
+        bookingMessage.textContent = `Error: ${err.message}`;
+      }
+    });
+  </script>
+</body>
+</html>
