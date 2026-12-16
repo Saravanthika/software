@@ -354,7 +354,8 @@
       </form>
     </div>
   </div>
-<script type="module">
+
+  <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import {
       getAuth,
@@ -363,16 +364,18 @@
       createUserWithEmailAndPassword,
       signInWithEmailAndPassword,
       signOut,
-      onAuthStateChanged
+      onAuthStateChanged,
+      updateProfile
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
     import {
       getFirestore,
       collection,
+      doc,
       addDoc,
-      query,
-      where,
-      onSnapshot,
-      serverTimestamp
+      updateDoc,
+      deleteDoc,
+      getDocs,
+      onSnapshot
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -390,16 +393,31 @@
     const db = getFirestore(app);
     const googleProvider = new GoogleAuthProvider();
 
-    const authStatus = document.getElementById("auth-status");
-    const authError = document.getElementById("auth-error");
-    const authCard = document.getElementById("auth-card");
-    const bookingCard = document.getElementById("booking-card");
-    const bookingsListCard = document.getElementById("bookings-list-card");
-    const bookingsList = document.getElementById("bookings-list");
-    const logoutBtn = document.getElementById("logout-btn");
-    const bookingMessage = document.getElementById("booking-message");
+    const DEFAULT_SERVICES = [
+      { name: "Quick Trim", category: "Hair", duration: "10 mins", price: 150 },
+      { name: "Haircut & Styling", category: "Hair", duration: "60 mins", price: 600 },
+      { name: "Facial Glow", category: "Skin", duration: "45 mins", price: 1200 }
+    ];
 
-    let unsubscribeBookings = null;
+    const DEFAULT_STAFF = [
+      { name: "stylist 1", gender: "Female", services: ["Quick Trim", "Haircut & Styling"] },
+      { name: "stylist 2", gender: "Male", services: ["Quick Trim", "Haircut & Styling"] },
+      { name: "stylist 3", gender: "Female", services: ["Facial Glow"] }
+    ];
+
+    const DEFAULT_CUSTOMERS = [
+      { name: "Customer One", gender: "Female", phone: "9335645349", past_services: [] }
+    ];
+
+    let currentUser = null;
+    let isSignupMode = false;
+    let viewMode = "grid";
+    let salonHours = "09:00 AM - 05:00 PM";
+    let bookingsList = [];
+    let staffList = [];
+    let customersList = [];
+    let servicesList = [];
+    let unsubscribes = [];
 
     function escapeHtml(value) {
       return String(value ?? "").replace(/[&<>"']/g, (ch) => ({
@@ -411,126 +429,150 @@
       }[ch]));
     }
 
-    document.getElementById("google-btn")?.addEventListener("click", async () => {
-      authError.textContent = "";
+    function showAuthError(msg) {
+      const el = document.getElementById("authError");
+      if (!el) return;
+      el.textContent = msg;
+      el.style.display = "block";
+    }
+
+    function clearAuthMessages() {
+      const errEl = document.getElementById("authError");
+      const infoEl = document.getElementById("authInfo");
+      if (errEl) errEl.style.display = "none";
+      if (infoEl) infoEl.style.display = "none";
+    }
+
+    function generateTimeSlots(hoursStr) {
+      const slots = [];
+      try {
+        const parts = String(hoursStr || "").toUpperCase().replace("TO", "-").split("-");
+        if (parts.length === 2) {
+          const parse12h = (str) => {
+            const m = str.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/);
+            if (!m) return null;
+            let h = parseInt(m[1], 10);
+            const min = parseInt(m[2], 10);
+            const mer = m[3];
+            if (mer === "PM" && h !== 12) h += 12;
+            if (mer === "AM" && h === 12) h = 0;
+            return h * 60 + min;
+          };
+          const startMin = parse12h(parts[0]);
+          const endMin = parse12h(parts[1]);
+          if (startMin !== null && endMin !== null && endMin >= startMin) {
+            for (let t = startMin; t <= endMin; t += 10) {
+              const h24 = Math.floor(t / 60);
+              const mm = String(t % 60).padStart(2, "0");
+              const mer = h24 >= 12 ? "PM" : "AM";
+              const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+              slots.push(`${String(h12).padStart(2, "0")}:${mm} ${mer}`);
+            }
+          }
+        }
+      } catch (_) {}
+      return slots.length ? slots : ["09:00 AM", "09:10 AM", "09:20 AM", "09:30 AM", "09:40 AM", "10:00 AM"];
+    }
+
+    function parseDurationToSlots(durationStr) {
+      if (!durationStr) return 1;
+      const d = String(durationStr).toLowerCase();
+      const nums = d.match(/\d+/g);
+      if (!nums) return 1;
+      if (d.includes("hr") || d.includes("hour")) {
+        return Math.max(1, Math.round(parseFloat(nums[0]) * 6));
+      }
+      if (d.includes("min")) {
+        return Math.max(1, Math.round(parseInt(nums[0], 10) / 10));
+      }
+      return 1;
+    }
+
+    // Auth listeners
+    document.getElementById("toggleAuthModeBtn")?.addEventListener("click", (e) => {
+      e.preventDefault();
+      clearAuthMessages();
+      isSignupMode = !isSignupMode;
+      document.getElementById("authTitle").textContent = isSignupMode ? "TYCHE — Sign Up" : "TYCHE — Log In";
+      document.getElementById("authSubmitBtn").textContent = isSignupMode ? "Register Account" : "Log In";
+      document.getElementById("signupFields").style.display = isSignupMode ? "block" : "none";
+      document.getElementById("toggleAuthModeBtn").textContent = isSignupMode
+        ? "Already have an account? Log In"
+        : "New here? Create an account";
+    });
+
+    document.getElementById("emailAuthForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearAuthMessages();
+      const email = document.getElementById("authEmail").value.trim();
+      const password = document.getElementById("authPassword").value;
+      try {
+        if (isSignupMode) {
+          const salonName = document.getElementById("signupSalonName").value.trim();
+          const cred = await createUserWithEmailAndPassword(auth, email, password);
+          if (salonName) {
+            await updateProfile(cred.user, { displayName: salonName });
+          }
+        } else {
+          await signInWithEmailAndPassword(auth, email, password);
+        }
+      } catch (err) {
+        showAuthError(err.message);
+      }
+    });
+
+    document.getElementById("googleSignInBtn")?.addEventListener("click", async () => {
+      clearAuthMessages();
       try {
         await signInWithPopup(auth, googleProvider);
       } catch (err) {
-        authError.textContent = err.message;
+        showAuthError(err.message);
       }
     });
 
-    document.getElementById("email-login-btn")?.addEventListener("click", async () => {
-      authError.textContent = "";
-      const email = document.getElementById("auth-email")?.value.trim() || "";
-      const password = document.getElementById("auth-password")?.value || "";
-      try {
-        await signInWithEmailAndPassword(auth, email, password);
-      } catch (err) {
-        authError.textContent = err.message;
-      }
+    document.getElementById("logoutBtn")?.addEventListener("click", async () => {
+      await signOut(auth);
     });
 
-    document.getElementById("email-signup-btn")?.addEventListener("click", async () => {
-      authError.textContent = "";
-      const email = document.getElementById("auth-email")?.value.trim() || "";
-      const password = document.getElementById("auth-password")?.value || "";
-      try {
-        await createUserWithEmailAndPassword(auth, email, password);
-      } catch (err) {
-        authError.textContent = err.message;
-      }
+    // Tab navigation
+    document.querySelectorAll(".nav-btn[data-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".nav-btn[data-tab]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const tab = btn.getAttribute("data-tab");
+        document.querySelectorAll(".tab-panel").forEach((p) => (p.style.display = "none"));
+        document.getElementById(`tab-${tab}`).style.display = "block";
+      });
     });
 
-    logoutBtn?.addEventListener("click", async () => {
-      authError.textContent = "";
-      try {
-        await signOut(auth);
-      } catch (err) {
-        authError.textContent = err.message;
-      }
+    // View mode & hours
+    document.getElementById("gridViewBtn")?.addEventListener("click", () => {
+      viewMode = "grid";
+      document.getElementById("gridViewBtn").className = "btn btn-success";
+      document.getElementById("timelineViewBtn").className = "btn btn-outline";
+      document.getElementById("bookingsCardTitle").textContent = "📅 Staff & Time Matrix";
+      renderBookings();
     });
 
-    document.getElementById("booking-form")?.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      if (!auth.currentUser) return;
-      if (bookingMessage) bookingMessage.textContent = "";
-
-      const customerName = document.getElementById("customer-name")?.value.trim() || "";
-      const serviceName = document.getElementById("service-name")?.value.trim() || "";
-      const bookingDate = document.getElementById("booking-date")?.value || "";
-      const bookingTime = document.getElementById("booking-time")?.value || "";
-
-      try {
-        await addDoc(collection(db, "bookings"), {
-          userId: auth.currentUser.uid,
-          customerName,
-          serviceName,
-          bookingDate,
-          bookingTime,
-          status: "Confirmed",
-          createdAt: serverTimestamp()
-        });
-        e.target.reset();
-        if (bookingMessage) bookingMessage.textContent = "Booking saved.";
-      } catch (err) {
-        if (bookingMessage) bookingMessage.textContent = `Error: ${err.message}`;
-      }
+    document.getElementById("timelineViewBtn")?.addEventListener("click", () => {
+      viewMode = "timeline";
+      document.getElementById("timelineViewBtn").className = "btn btn-success";
+      document.getElementById("gridViewBtn").className = "btn btn-outline";
+      document.getElementById("bookingsCardTitle").textContent = "📈 Chronological Timeline";
+      renderBookings();
     });
 
-    function renderBookings(docs) {
-      if (!bookingsList) return;
-      if (!docs.length) {
-        bookingsList.innerHTML = "<p>No bookings yet.</p>";
-        return;
-      }
-      bookingsList.innerHTML = docs.map((d) => {
-        const b = d.data();
-        return `
-          <div style="padding: 10px; border-bottom: 1px solid #eee;">
-            <strong>${escapeHtml(b.customerName)}</strong> — ${escapeHtml(b.serviceName)}<br />
-            <small>${escapeHtml(b.bookingDate)} ${escapeHtml(b.bookingTime)} | Status: ${escapeHtml(b.status || "Confirmed")}</small>
-          </div>
-        `;
-      }).join("");
-    }
-
-    onAuthStateChanged(auth, (user) => {
-      if (unsubscribeBookings) {
-        unsubscribeBookings();
-        unsubscribeBookings = null;
-      }
-
-      if (user) {
-        if (authStatus) authStatus.textContent = `Signed in as ${user.email || user.displayName || user.uid}`;
-        if (authCard) authCard.style.display = "none";
-        if (bookingCard) bookingCard.style.display = "block";
-        if (bookingsListCard) bookingsListCard.style.display = "block";
-
-        const q = query(collection(db, "bookings"), where("userId", "==", user.uid));
-        unsubscribeBookings = onSnapshot(
-          q,
-          (snapshot) => renderBookings(snapshot.docs),
-          (err) => {
-            if (bookingMessage) bookingMessage.textContent = `Sync error: ${err.message}`;
-          }
-        );
-      } else {
-        if (authStatus) authStatus.textContent = "Not signed in";
-        if (authCard) authCard.style.display = "block";
-        if (bookingCard) bookingCard.style.display = "none";
-        if (bookingsListCard) bookingsListCard.style.display = "none";
-        if (bookingsList) bookingsList.innerHTML = "";
-      }
+    document.getElementById("hoursSelect")?.addEventListener("change", (e) => {
+      salonHours = e.target.value;
+      renderBookings();
     });
-  </script>
 
     // BOLT widget
-    document.getElementById("boltWidgetBtn").addEventListener("click", () => {
+    document.getElementById("boltWidgetBtn")?.addEventListener("click", () => {
       const m = document.getElementById("boltModal");
       m.style.display = m.style.display === "block" ? "none" : "block";
     });
-    document.getElementById("closeBoltBtn").addEventListener("click", () => {
+    document.getElementById("closeBoltBtn")?.addEventListener("click", () => {
       document.getElementById("boltModal").style.display = "none";
     });
 
@@ -624,6 +666,7 @@
 
     function renderBookings() {
       const container = document.getElementById("bookingsContainer");
+      if (!container) return;
       const timeSlots = generateTimeSlots(salonHours);
       const enriched = bookingsList.map((b) => ({ ...b, duration_slots: computeBookingSlots(b) }));
 
@@ -643,8 +686,8 @@
               </div>
               <div style="display: flex; gap: 8px; align-items: center;">
                 <strong style="color: #1bc5bd;">₹${Number(b.amount || 0)}</strong>
-                <button type="button" class="btn btn-outline edit-b-btn" data-id="${b.id}" style="padding: 4px 8px; font-size: 11px; background: #3699ff; color: #fff;">Edit</button>
-                <button type="button" class="btn btn-danger del-b-btn" data-id="${b.id}" style="padding: 4px 8px; font-size: 11px;">Delete</button>
+                <button type="button" class="btn btn-outline edit-b-btn" data-id="${escapeHtml(b.id)}" style="padding: 4px 8px; font-size: 11px; background: #3699ff; color: #fff;">Edit</button>
+                <button type="button" class="btn btn-danger del-b-btn" data-id="${escapeHtml(b.id)}" style="padding: 4px 8px; font-size: 11px;">Delete</button>
               </div>
             </div>
           </div>
@@ -677,8 +720,8 @@
                   <div style="font-size: 10px; color: #1bc5bd;">${escapeHtml(matched.service)}${matched.additional_service ? " + " + escapeHtml(matched.additional_service) : ""}</div>
                   <div style="font-size: 9px; color: #666;">Status: ${escapeHtml(matched.status)}</div>
                   <div style="display: flex; gap: 3px; margin-top: 4px; flex-wrap: wrap;">
-                    <button type="button" class="btn btn-outline edit-b-btn" data-id="${matched.id}" style="padding: 2px 5px; font-size: 9px; background: #3699ff; color: #fff;">Edit</button>
-                    <button type="button" class="btn btn-danger del-b-btn" data-id="${matched.id}" style="padding: 2px 5px; font-size: 9px;">Delete</button>
+                    <button type="button" class="btn btn-outline edit-b-btn" data-id="${escapeHtml(matched.id)}" style="padding: 2px 5px; font-size: 9px; background: #3699ff; color: #fff;">Edit</button>
+                    <button type="button" class="btn btn-danger del-b-btn" data-id="${escapeHtml(matched.id)}" style="padding: 2px 5px; font-size: 9px;">Delete</button>
                   </div>
                 </div>
               </td>`;
@@ -711,19 +754,19 @@
     }
 
     // Auto-fill helpers
-    document.getElementById("bookingCustomerName").addEventListener("input", (e) => {
+    document.getElementById("bookingCustomerName")?.addEventListener("input", (e) => {
       const val = e.target.value.trim().toLowerCase();
       const found = customersList.find((c) => String(c.name || "").toLowerCase() === val);
       if (found && found.phone) document.getElementById("bookingPhoneInput").value = found.phone;
     });
 
-    document.getElementById("bookingPhoneInput").addEventListener("input", (e) => {
+    document.getElementById("bookingPhoneInput")?.addEventListener("input", (e) => {
       const val = e.target.value.trim();
       const found = customersList.find((c) => String(c.phone || "") === val);
       if (found && found.name) document.getElementById("bookingCustomerName").value = found.name;
     });
 
-    document.getElementById("bookingServiceSelect").addEventListener("change", (e) => {
+    document.getElementById("bookingServiceSelect")?.addEventListener("change", (e) => {
       const opt = e.target.options[e.target.selectedIndex];
       document.getElementById("bookingAmountInput").value = opt.getAttribute("data-price") || "";
       document.getElementById("bookingDurationDisplay").textContent = opt.getAttribute("data-duration") || "--";
@@ -736,11 +779,11 @@
       document.getElementById("bookingDurationDisplay").textContent = "--";
       document.getElementById("bookingModal").style.display = "flex";
     }
-    document.getElementById("closeBookingModalBtn").addEventListener("click", () => {
+    document.getElementById("closeBookingModalBtn")?.addEventListener("click", () => {
       document.getElementById("bookingModal").style.display = "none";
     });
 
-    document.getElementById("addBookingForm").addEventListener("submit", async (e) => {
+    document.getElementById("addBookingForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!currentUser) return;
       const customerName = document.getElementById("bookingCustomerName").value.trim();
@@ -807,9 +850,9 @@
       checkStaffCompetency();
     }
 
-    document.getElementById("editBookingService").addEventListener("change", updateEditServiceDetails);
-    document.getElementById("editBookingAdditionalService").addEventListener("change", updateEditServiceDetails);
-    document.getElementById("editBookingStaff").addEventListener("change", checkStaffCompetency);
+    document.getElementById("editBookingService")?.addEventListener("change", updateEditServiceDetails);
+    document.getElementById("editBookingAdditionalService")?.addEventListener("change", updateEditServiceDetails);
+    document.getElementById("editBookingStaff")?.addEventListener("change", checkStaffCompetency);
 
     function openEditBookingModal(bookingId) {
       const b = bookingsList.find((item) => item.id === bookingId);
@@ -833,11 +876,11 @@
       checkStaffCompetency();
       document.getElementById("editBookingModal").style.display = "flex";
     }
-    document.getElementById("closeEditBookingModalBtn").addEventListener("click", () => {
+    document.getElementById("closeEditBookingModalBtn")?.addEventListener("click", () => {
       document.getElementById("editBookingModal").style.display = "none";
     });
 
-    document.getElementById("editBookingForm").addEventListener("submit", async (e) => {
+    document.getElementById("editBookingForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!currentUser) return;
       const docId = document.getElementById("editBookingDocId").value;
@@ -875,11 +918,11 @@
       }
     }
 
-    document.getElementById("closeDeleteReasonModalBtn").addEventListener("click", () => {
+    document.getElementById("closeDeleteReasonModalBtn")?.addEventListener("click", () => {
       document.getElementById("deleteReasonModal").style.display = "none";
     });
 
-    document.getElementById("deleteReasonForm").addEventListener("submit", async (e) => {
+    document.getElementById("deleteReasonForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!currentUser) return;
       const docId = document.getElementById("deleteBookingDocId").value;
@@ -890,13 +933,13 @@
     });
 
     // Staff CRUD
-    document.getElementById("openAddStaffBtn").addEventListener("click", () => {
+    document.getElementById("openAddStaffBtn")?.addEventListener("click", () => {
       document.getElementById("staffModal").style.display = "flex";
     });
-    document.getElementById("closeStaffModalBtn").addEventListener("click", () => {
+    document.getElementById("closeStaffModalBtn")?.addEventListener("click", () => {
       document.getElementById("staffModal").style.display = "none";
     });
-    document.getElementById("addStaffForm").addEventListener("submit", async (e) => {
+    document.getElementById("addStaffForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!currentUser) return;
       const servicesArr = document.getElementById("staffServicesInput").value.split(",").map((s) => s.trim()).filter(Boolean);
@@ -909,10 +952,10 @@
       document.getElementById("staffModal").style.display = "none";
     });
 
-    document.getElementById("closeEditStaffModalBtn").addEventListener("click", () => {
+    document.getElementById("closeEditStaffModalBtn")?.addEventListener("click", () => {
       document.getElementById("editStaffModal").style.display = "none";
     });
-    document.getElementById("editStaffForm").addEventListener("submit", async (e) => {
+    document.getElementById("editStaffForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!currentUser) return;
       const docId = document.getElementById("editStaffDocId").value;
@@ -927,14 +970,15 @@
 
     function renderStaffTable() {
       const tbody = document.getElementById("staffTableBody");
+      if (!tbody) return;
       tbody.innerHTML = staffList.map((st) => `
         <tr>
           <td><strong>${escapeHtml(st.name)}</strong></td>
           <td>${escapeHtml(st.gender || "")}</td>
           <td>${escapeHtml((st.services || []).join(", "))}</td>
           <td>
-            <button type="button" class="btn btn-outline edit-st-btn" data-id="${st.id}" style="padding: 3px 8px; font-size: 11px; background: #3699ff; color: white;">Edit</button>
-            <button type="button" class="btn btn-danger del-st-btn" data-id="${st.id}" style="padding: 3px 8px; font-size: 11px;">Delete</button>
+            <button type="button" class="btn btn-outline edit-st-btn" data-id="${escapeHtml(st.id)}" style="padding: 3px 8px; font-size: 11px; background: #3699ff; color: white;">Edit</button>
+            <button type="button" class="btn btn-danger del-st-btn" data-id="${escapeHtml(st.id)}" style="padding: 3px 8px; font-size: 11px;">Delete</button>
           </td>
         </tr>
       `).join("");
@@ -954,7 +998,7 @@
       tbody.querySelectorAll(".del-st-btn").forEach((btn) => {
         btn.addEventListener("click", async () => {
           if (!currentUser) return;
-          if (confirm("Delete stylist?") && currentUser) {
+          if (confirm("Delete stylist?")) {
             await deleteDoc(doc(db, "users", currentUser.uid, "staff", btn.dataset.id));
           }
         });
@@ -962,7 +1006,9 @@
     }
 
     function renderCustomersTable() {
-      document.getElementById("customersTableBody").innerHTML = customersList.map((c) => `
+      const tbody = document.getElementById("customersTableBody");
+      if (!tbody) return;
+      tbody.innerHTML = customersList.map((c) => `
         <tr>
           <td>${escapeHtml(c.phone || "")}</td>
           <td><strong>${escapeHtml(c.name || "")}</strong></td>
@@ -973,7 +1019,9 @@
     }
 
     function renderServicesTable() {
-      document.getElementById("servicesTableBody").innerHTML = servicesList.map((s) => `
+      const tbody = document.getElementById("servicesTableBody");
+      if (!tbody) return;
+      tbody.innerHTML = servicesList.map((s) => `
         <tr>
           <td><strong>${escapeHtml(s.name || "")}</strong></td>
           <td>${escapeHtml(s.category || "")}</td>
@@ -985,6 +1033,9 @@
 
     onAuthStateChanged(auth, async (user) => {
       currentUser = user;
+      unsubscribes.forEach((fn) => fn());
+      unsubscribes = [];
+
       if (user) {
         document.getElementById("authSection").style.display = "none";
         document.getElementById("appSection").style.display = "block";
@@ -994,8 +1045,6 @@
         await seedStarterDataIfEmpty(user.uid);
         attachFirestoreListeners(user.uid);
       } else {
-        unsubscribes.forEach((fn) => fn());
-        unsubscribes = [];
         document.getElementById("appSection").style.display = "none";
         document.getElementById("authSection").style.display = "block";
       }
