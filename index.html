@@ -3,100 +3,358 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tyche — Salon Booking &amp; Management</title>
+  <title>TYCHE Management with BOLT ⚡</title>
   <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; padding: 24px; background: #f6f7fb; color: #1b1f24; }
-    .container { max-width: 760px; margin: 0 auto; }
-    .card {
-      background: #ffffff;
-      border: 1px solid #e1e4e8;
-      border-radius: 12px;
-      padding: 20px;
-      margin-bottom: 18px;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; background-color: #f4f6f9; color: #1e1e2d; }
+    .sidebar { width: 220px; position: fixed; top: 0; bottom: 0; background: #1e1e2d; color: white; padding: 20px 10px; z-index: 100; overflow-y: auto; }
+    .brand-container { text-align: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid #2b2b40; }
+    .sidebar h2 { font-size: 18px; text-align: center; color: #d4af37; margin: 0; letter-spacing: 1px; font-weight: 700; }
+    .profile-badge { display: flex; align-items: center; justify-content: center; gap: 8px; background: #2b2b40; padding: 8px; border-radius: 6px; margin-bottom: 15px; font-size: 13px; color: #d4af37; font-weight: 600; word-break: break-all; }
+    .avatar-circle { width: 26px; height: 26px; min-width: 26px; border-radius: 50%; background: #d4af37; color: #1e1e2d; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold; text-transform: uppercase; }
+    .sidebar button.nav-btn { display: block; width: 100%; text-align: left; background: none; border: none; color: #a2a5b9; padding: 12px 15px; border-radius: 6px; margin-bottom: 5px; font-weight: 500; font-size: 14px; cursor: pointer; }
+    .sidebar button.nav-btn:hover, .sidebar button.nav-btn.active { background: #2b2b40; color: #ffffff; }
+    .main-content { margin-left: 240px; padding: 30px; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 15px; }
+    .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); margin-bottom: 20px; overflow-x: auto; }
+    .auth-container { max-width: 440px; margin: 50px auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+    .auth-container h2 { text-align: center; color: #1e1e2d; margin-top: 0; margin-bottom: 20px; }
+    .form-group { margin-bottom: 14px; }
+    .form-group label, .modal-card label { display: block; font-size: 12px; font-weight: 600; color: #5e6278; margin-bottom: 5px; }
+    input[type="text"], input[type="date"], input[type="email"], input[type="password"], input[type="number"], select, textarea {
+      padding: 9px 12px; border: 1px solid #e4e6ef; border-radius: 6px; font-size: 14px; box-sizing: border-box; width: 100%;
     }
-    h1, h2 { margin-top: 0; }
-    .row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
-    input, select, button {
-      padding: 10px 12px;
-      border-radius: 8px;
-      border: 1px solid #cbd5e1;
-      font-size: 14px;
+    .btn { padding: 9px 16px; background: #3699ff; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 14px; }
+    .btn:hover { opacity: 0.92; }
+    .btn-outline { background: #e4e6ef; color: #3f4254; }
+    .btn-success { background: #1bc5bd; }
+    .btn-danger { background: #f64e60; }
+    .btn-google { background: #ffffff; color: #1e1e2d; border: 1px solid #dcdfe6; width: 100%; margin-top: 10px; }
+    .badge { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; display: inline-block; }
+    .alert-err { background: #fff5f8; color: #f64e60; border: 1px solid #f64e60; padding: 10px 12px; border-radius: 6px; margin-bottom: 14px; font-size: 13px; display: none; }
+    .alert-info { background: #eef6ff; color: #0066cc; border: 1px solid #b5d7ff; padding: 10px 12px; border-radius: 6px; margin-bottom: 14px; font-size: 13px; display: none; }
+
+    .bolt-widget { position: fixed; bottom: 20px; right: 20px; background: #1e1e2d; color: white; border-radius: 50px; padding: 10px 20px; box-shadow: 0 5px 20px rgba(0,0,0,0.3); z-index: 2000; display: flex; align-items: center; gap: 10px; cursor: pointer; border: 2px solid #ffc107; font-weight: bold; }
+    .bolt-modal { display: none; position: fixed; bottom: 80px; right: 20px; width: 350px; background: white; border-radius: 12px; box-shadow: 0 5px 25px rgba(0,0,0,0.2); z-index: 2001; border: 2px solid #ffc107; overflow: hidden; }
+    .bolt-modal-header { background: #1e1e2d; color: #ffc107; padding: 12px 15px; display: flex; justify-content: space-between; align-items: center; font-weight: bold; }
+    .bolt-modal-body { padding: 15px; max-height: 300px; overflow-y: auto; font-size: 13px; color: #3f4254; }
+
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 3000; justify-content: center; align-items: center; padding: 15px; }
+    .modal-card { background: white; width: 100%; max-width: 500px; padding: 24px; border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.3); max-height: 90vh; overflow-y: auto; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .close-btn { cursor: pointer; font-size: 20px; color: #a1a5b7; border: none; background: none; }
+
+    table.grid-matrix, table.data-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    table th, table td { border: 1px solid #e4e6ef; padding: 8px; text-align: center; font-size: 12px; vertical-align: middle; }
+    table th { background-color: #1e1e2d; color: #ffc107; font-weight: 600; }
+    .matrix-cell-empty { background-color: #fbfbfd; min-height: 38px; border-radius: 4px; display: flex; align-items: center; justify-content: center; }
+    .matrix-cell-booked { background: #e8fff3; border: 1px solid #1bc5bd; border-radius: 6px; padding: 6px; text-align: left; }
+    .matrix-cell-blocked { background-color: #f1f1f4; color: #7e8299; min-height: 38px; border-radius: 4px; font-style: italic; font-size: 11px; display: flex; align-items: center; justify-content: center; }
+
+    .timeline-container { position: relative; padding-left: 28px; margin-top: 15px; border-left: 3px solid #3699ff; }
+    .timeline-item { position: relative; margin-bottom: 18px; background: #fff; padding: 14px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.04); border: 1px solid #e4e6ef; }
+    .timeline-dot { position: absolute; left: -36px; top: 16px; width: 12px; height: 12px; border-radius: 50%; background: #3699ff; border: 2px solid #fff; }
+
+    @media (max-width: 768px) {
+      .sidebar { position: static; width: auto; }
+      .main-content { margin-left: 0; padding: 16px; }
     }
-    input, select { flex: 1; min-width: 180px; }
-    button {
-      background: #111827;
-      color: #ffffff;
-      border: none;
-      cursor: pointer;
-      font-weight: 600;
-    }
-    button:hover { background: #273244; }
-    button.secondary { background: #e2e8f0; color: #0f172a; }
-    button.secondary:hover { background: #cbd5e1; }
-    .status { font-size: 13px; color: #475569; margin-top: 8px; }
-    .hidden { display: none; }
-    .booking-item {
-      border-top: 1px solid #e2e4e8;
-      padding: 10px 0;
-      font-size: 14px;
-    }
-    .booking-item:first-child { border-top: none; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="card">
-      <h1>Tyche</h1>
-      <p id="auth-status" class="status">Checking sign-in status...</p>
-      <button id="logout-btn" class="secondary hidden" type="button">Sign out</button>
-    </div>
+  <!-- AUTH VIEW -->
+  <div id="authSection" class="auth-container">
+    <h2 id="authTitle">TYCHE — Log In</h2>
+    <div id="authError" class="alert-err"></div>
+    <div id="authInfo" class="alert-info"></div>
 
-    <!-- Login & Sign-Up Card -->
-    <div id="auth-card" class="card">
-      <h2>Sign in to book</h2>
-      <div class="row">
-        <button id="google-btn" type="button">Continue with Google</button>
-      </div>
-      <hr style="border: none; border-top: 1px solid #e2e4e8; margin: 16px 0;" />
-      <div class="row">
-        <input id="email-input" type="email" placeholder="Email address" autocomplete="email" />
-        <input id="password-input" type="password" placeholder="Password (6+ chars)" autocomplete="current-password" />
-      </div>
-      <div class="row">
-        <button id="email-signin-btn" type="button">Sign in with Email</button>
-        <button id="email-signup-btn" class="secondary" type="button">Create account</button>
-      </div>
-      <p id="auth-error" class="status" style="color: #b91c1c;"></p>
-    </div>
-
-    <!-- Booking Form Card (visible once signed in) -->
-    <div id="booking-card" class="card hidden">
-      <h2>New Appointment</h2>
-      <form id="booking-form">
-        <div class="row">
-          <input id="customer-name" type="text" placeholder="Customer name" required />
-          <input id="customer-phone" type="tel" placeholder="Phone number" required />
+    <form id="emailAuthForm">
+      <div id="signupFields" style="display: none;">
+        <div class="form-group">
+          <label>Salon / Display Name</label>
+          <input type="text" id="signupSalonName" placeholder="e.g. Tyche Salon R.S. Puram" />
         </div>
-        <div class="row">
-          <input id="service-name" type="text" placeholder="Service (e.g., Haircut, Facial)" required />
-          <input id="appointment-date" type="date" required />
-          <input id="appointment-time" type="time" required />
-        </div>
-        <button type="submit">Save Appointment</button>
-      </form>
-      <p id="booking-message" class="status"></p>
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="authEmail" required placeholder="you@example.com" />
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="authPassword" required minlength="6" placeholder="Minimum 6 characters" />
+      </div>
+      <button type="submit" id="authSubmitBtn" class="btn btn-success" style="width: 100%;">Log In</button>
+    </form>
+
+    <button type="button" id="googleSignInBtn" class="btn btn-google">Continue with Google</button>
+
+    <p style="text-align: center; margin-top: 15px; font-size: 13px;">
+      <a href="#" id="toggleAuthModeBtn">New here? Create an account</a>
+    </p>
+  </div>
+
+  <!-- APP VIEW -->
+  <div id="appSection" style="display: none;">
+    <div class="sidebar">
+      <div class="brand-container">
+        <h2>TYCHE ⚡ BOLT</h2>
+      </div>
+      <div class="profile-badge">
+        <div class="avatar-circle" id="userAvatar">U</div>
+        <span id="userLabel">User</span>
+      </div>
+      <button type="button" class="nav-btn active" data-tab="bookings">📅 Bookings</button>
+      <button type="button" class="nav-btn" data-tab="staff">🧑‍💼 Stylists / Staff</button>
+      <button type="button" class="nav-btn" data-tab="customers">👥 Customers</button>
+      <button type="button" class="nav-btn" data-tab="services">🏷️ Services</button>
+      <button type="button" id="logoutBtn" class="nav-btn" style="color: #f64e60; margin-top: 25px;">🚪 Log Out</button>
     </div>
 
-    <!-- Appointments List Card -->
-    <div id="bookings-list-card" class="card hidden">
-      <h2>Booked Appointments</h2>
-      <div id="bookings-list"></div>
+    <div class="main-content">
+      <!-- BOOKINGS TAB -->
+      <div id="tab-bookings" class="tab-panel">
+        <div class="header">
+          <div><h1 style="margin: 0;">📅 Appointments & Matrix</h1></div>
+          <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+            <label style="font-size: 12px; font-weight: 600; color: #5e6278;">Hours:
+              <select id="hoursSelect" style="width: auto; margin-left: 6px;">
+                <option value="09:00 AM - 05:00 PM" selected>09:00 AM - 05:00 PM</option>
+                <option value="09:00 AM - 09:00 PM">09:00 AM - 09:00 PM</option>
+                <option value="10:00 AM - 08:00 PM">10:00 AM - 08:00 PM</option>
+              </select>
+            </label>
+            <button type="button" id="gridViewBtn" class="btn btn-success">Grid View</button>
+            <button type="button" id="timelineViewBtn" class="btn btn-outline">Timeline View</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 id="bookingsCardTitle" style="margin-top: 0;">📅 Staff & Time Matrix</h3>
+          <div id="bookingsContainer"></div>
+        </div>
+      </div>
+
+      <!-- STAFF TAB -->
+      <div id="tab-staff" class="tab-panel" style="display: none;">
+        <div class="header">
+          <h1 style="margin: 0;">🧑‍💼 Stylists Management</h1>
+          <button type="button" id="openAddStaffBtn" class="btn btn-success">+ Add Stylist</button>
+        </div>
+        <div class="card">
+          <table class="data-table">
+            <thead><tr><th>Name</th><th>Gender</th><th>Services Provided</th><th>Actions</th></tr></thead>
+            <tbody id="staffTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- CUSTOMERS TAB -->
+      <div id="tab-customers" class="tab-panel" style="display: none;">
+        <div class="header"><h1 style="margin: 0;">👥 Customers</h1></div>
+        <div class="card">
+          <table class="data-table">
+            <thead><tr><th>Phone</th><th>Name</th><th>Gender</th><th>Visits</th></tr></thead>
+            <tbody id="customersTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SERVICES TAB -->
+      <div id="tab-services" class="tab-panel" style="display: none;">
+        <div class="header"><h1 style="margin: 0;">🏷️ Services Catalog</h1></div>
+        <div class="card">
+          <table class="data-table">
+            <thead><tr><th>Service Name</th><th>Category</th><th>Duration</th><th>Price</th></tr></thead>
+            <tbody id="servicesTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOLT ASSISTANT -->
+    <div class="bolt-widget" id="boltWidgetBtn"><span>⚡ BOLT Assistant</span></div>
+    <div id="boltModal" class="bolt-modal">
+      <div class="bolt-modal-header">
+        <span>⚡ BOLT Help</span>
+        <button class="close-btn" id="closeBoltBtn" style="color: #ffc107; font-size: 16px;">✕</button>
+      </div>
+      <div class="bolt-modal-body">
+        <p><strong>Cross-Stylist Add-on Check:</strong> Warns if an assigned stylist does not list an added service, prompting reassignment to a qualified stylist.</p>
+        <p style="margin-bottom: 0;"><strong>Deletion Guard:</strong> Bookings marked <em>In progress</em> cannot be deleted; <em>At the store</em> deletions require a note.</p>
+      </div>
     </div>
   </div>
 
-  <script type="module">
+  <!-- ADD BOOKING MODAL -->
+  <div id="bookingModal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 style="margin: 0;">Book Appointment (<span id="displayStaff" style="color: #3699ff;"></span>)</h3>
+        <button class="close-btn" id="closeBookingModalBtn">✕</button>
+      </div>
+      <form id="addBookingForm" style="display: flex; flex-direction: column; gap: 12px;">
+        <input type="hidden" id="modalStaff" name="staff" />
+        <input type="hidden" id="modalStartSlot" name="start_slot" />
+        <div>
+          <label>Customer Name</label>
+          <input type="text" id="bookingCustomerName" required placeholder="Type name to auto-fill phone" />
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <div style="width: 130px;">
+            <label>Country</label>
+            <select id="bookingCountryCode">
+              <option value="+91" selected>India (+91)</option>
+              <option value="+1">USA (+1)</option>
+              <option value="+44">UK (+44)</option>
+              <option value="+971">UAE (+971)</option>
+              <option value="+65">Singapore (+65)</option>
+            </select>
+          </div>
+          <div style="flex: 1;">
+            <label>Phone Number (Min 10 digits)</label>
+            <input type="text" id="bookingPhoneInput" minlength="10" required placeholder="10-digit mobile number" />
+          </div>
+        </div>
+        <div>
+          <label>Primary Service</label>
+          <select id="bookingServiceSelect" required></select>
+        </div>
+        <div>⏱️ Duration Blocks: <strong id="bookingDurationDisplay" style="color: #3699ff;">--</strong></div>
+        <div>
+          <label>Status</label>
+          <select id="bookingStatus">
+            <option value="Confirmed">Confirmed</option>
+            <option value="Pending">Pending</option>
+            <option value="At the store">At the store</option>
+            <option value="In progress">In progress</option>
+          </select>
+        </div>
+        <div>
+          <label>Booking Type</label>
+          <select id="bookingType">
+            <option value="Walk-in">Walk-in</option>
+            <option value="Over the call">Over the call</option>
+          </select>
+        </div>
+        <div>
+          <label>Price (₹)</label>
+          <input type="number" step="0.01" id="bookingAmountInput" required />
+        </div>
+        <button type="submit" class="btn btn-success">Confirm Booking</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- EDIT BOOKING MODAL -->
+  <div id="editBookingModal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 style="margin: 0;">Edit Booking / Add Service</h3>
+        <button class="close-btn" id="closeEditBookingModalBtn">✕</button>
+      </div>
+      <form id="editBookingForm" style="display: flex; flex-direction: column; gap: 12px;">
+        <input type="hidden" id="editBookingDocId" />
+        <div><label>Customer Name</label><input type="text" id="editBookingCustomer" required /></div>
+        <div style="display: flex; gap: 8px;">
+          <div style="width: 130px;">
+            <label>Country</label>
+            <select id="editBookingCountryCode">
+              <option value="+91">India (+91)</option>
+              <option value="+1">USA (+1)</option>
+              <option value="+44">UK (+44)</option>
+              <option value="+971">UAE (+971)</option>
+              <option value="+65">Singapore (+65)</option>
+            </select>
+          </div>
+          <div style="flex: 1;"><label>Phone</label><input type="text" id="editBookingPhone" minlength="10" required /></div>
+        </div>
+        <div>
+          <label>Primary Service</label>
+          <select id="editBookingService" required></select>
+        </div>
+        <div>
+          <label>➕ Add Additional Service (Optional)</label>
+          <select id="editBookingAdditionalService"></select>
+        </div>
+        <div id="staffCompetencyWarning" style="display: none; background: #fff4f4; border: 1px solid #f64e60; color: #f64e60; padding: 10px; border-radius: 6px; font-size: 12px;"></div>
+        <div>
+          <label>Assigned Stylist</label>
+          <select id="editBookingStaff" required></select>
+        </div>
+        <div>
+          <label>Time Slot</label>
+          <select id="editBookingSlot" required></select>
+        </div>
+        <div>
+          <label>Status</label>
+          <select id="editBookingStatus">
+            <option value="Confirmed">Confirmed</option>
+            <option value="Pending">Pending</option>
+            <option value="At the store">At the store</option>
+            <option value="In progress">In progress</option>
+          </select>
+        </div>
+        <div>
+          <label>Booking Type</label>
+          <select id="editBookingType">
+            <option value="Walk-in">Walk-in</option>
+            <option value="Over the call">Over the call</option>
+          </select>
+        </div>
+        <div><label>Total Price (₹)</label><input type="number" step="0.01" id="editBookingAmount" required /></div>
+        <button type="submit" class="btn btn-success">Update Booking</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- DELETE STORE BOOKING REASON MODAL -->
+  <div id="deleteReasonModal" class="modal-overlay">
+    <div class="modal-card" style="max-width: 420px;">
+      <div class="modal-header">
+        <h3 style="margin: 0;">⚠️ Delete "At the Store" Booking</h3>
+        <button class="close-btn" id="closeDeleteReasonModalBtn">✕</button>
+      </div>
+      <p style="font-size: 13px; color: #7e8299;">Customer (<strong id="deleteCustomerLabel"></strong>) is <strong>At the store</strong>. Please enter a reason to record and delete this booking.</p>
+      <form id="deleteReasonForm" style="display: flex; flex-direction: column; gap: 14px;">
+        <input type="hidden" id="deleteBookingDocId" />
+        <div><label>Deletion Reason Note</label><textarea id="deleteReasonInput" rows="3" required placeholder="Reason for deletion..."></textarea></div>
+        <button type="submit" class="btn btn-danger">Confirm & Delete</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ADD STAFF MODAL -->
+  <div id="staffModal" class="modal-overlay">
+    <div class="modal-card" style="max-width: 400px;">
+      <div class="modal-header">
+        <h3 style="margin: 0;">Add Stylist</h3>
+        <button class="close-btn" id="closeStaffModalBtn">✕</button>
+      </div>
+      <form id="addStaffForm" style="display: flex; flex-direction: column; gap: 12px;">
+        <div><label>Stylist Name</label><input type="text" id="staffNameInput" required /></div>
+        <div><label>Gender</label><select id="staffGenderInput"><option value="Female">Female</option><option value="Male">Male</option></select></div>
+        <div><label>Services They Do (Comma separated)</label><input type="text" id="staffServicesInput" placeholder="e.g. Quick Trim, Facial Glow" required /></div>
+        <button type="submit" class="btn btn-success">Save Stylist</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- EDIT STAFF MODAL -->
+  <div id="editStaffModal" class="modal-overlay">
+    <div class="modal-card" style="max-width: 400px;">
+      <div class="modal-header">
+        <h3 style="margin: 0;">Edit Stylist</h3>
+        <button class="close-btn" id="closeEditStaffModalBtn">✕</button>
+      </div>
+      <form id="editStaffForm" style="display: flex; flex-direction: column; gap: 12px;">
+        <input type="hidden" id="editStaffDocId" />
+        <div><label>Stylist Name</label><input type="text" id="editStaffNameInput" required /></div>
+        <div><label>Gender</label><select id="editStaffGenderInput"><option value="Female">Female</option><option value="Male">Male</option></select></div>
+        <div><label>Services They Do (Comma separated)</label><input type="text" id="editStaffServicesInput" required /></div>
+        <button type="submit" class="btn btn-success">Update Stylist</button>
+      </form>
+    </div>
+  </div>
+<script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import {
       getAuth,
@@ -143,7 +401,17 @@
 
     let unsubscribeBookings = null;
 
-    document.getElementById("google-btn").addEventListener("click", async () => {
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, (ch) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[ch]));
+    }
+
+    document.getElementById("google-btn")?.addEventListener("click", async () => {
       authError.textContent = "";
       try {
         await signInWithPopup(auth, googleProvider);
@@ -152,10 +420,10 @@
       }
     });
 
-    document.getElementById("email-signin-btn").addEventListener("click", async () => {
+    document.getElementById("email-login-btn")?.addEventListener("click", async () => {
       authError.textContent = "";
-      const email = document.getElementById("email-input").value.trim();
-      const password = document.getElementById("password-input").value;
+      const email = document.getElementById("auth-email")?.value.trim() || "";
+      const password = document.getElementById("auth-password")?.value || "";
       try {
         await signInWithEmailAndPassword(auth, email, password);
       } catch (err) {
@@ -163,10 +431,10 @@
       }
     });
 
-    document.getElementById("email-signup-btn").addEventListener("click", async () => {
+    document.getElementById("email-signup-btn")?.addEventListener("click", async () => {
       authError.textContent = "";
-      const email = document.getElementById("email-input").value.trim();
-      const password = document.getElementById("password-input").value;
+      const email = document.getElementById("auth-email")?.value.trim() || "";
+      const password = document.getElementById("auth-password")?.value || "";
       try {
         await createUserWithEmailAndPassword(auth, email, password);
       } catch (err) {
@@ -174,9 +442,58 @@
       }
     });
 
-    logoutBtn.addEventListener("click", async () => {
-      await signOut(auth);
+    logoutBtn?.addEventListener("click", async () => {
+      authError.textContent = "";
+      try {
+        await signOut(auth);
+      } catch (err) {
+        authError.textContent = err.message;
+      }
     });
+
+    document.getElementById("booking-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!auth.currentUser) return;
+      if (bookingMessage) bookingMessage.textContent = "";
+
+      const customerName = document.getElementById("customer-name")?.value.trim() || "";
+      const serviceName = document.getElementById("service-name")?.value.trim() || "";
+      const bookingDate = document.getElementById("booking-date")?.value || "";
+      const bookingTime = document.getElementById("booking-time")?.value || "";
+
+      try {
+        await addDoc(collection(db, "bookings"), {
+          userId: auth.currentUser.uid,
+          customerName,
+          serviceName,
+          bookingDate,
+          bookingTime,
+          status: "Confirmed",
+          createdAt: serverTimestamp()
+        });
+        e.target.reset();
+        if (bookingMessage) bookingMessage.textContent = "Booking saved.";
+      } catch (err) {
+        if (bookingMessage) bookingMessage.textContent = `Error: ${err.message}`;
+      }
+    });
+
+    function renderBookings(docs) {
+      if (!bookingsList) return;
+      if (!docs.length) {
+        bookingsList.innerHTML = "<p>No bookings yet.</p>";
+        return;
+      }
+      bookingsList.innerHTML = docs.map((d) => {
+        const b = d.data();
+        return `
+          <div style="padding: 10px; border-bottom: 1px solid #eee;">
+            <strong>${escapeHtml(b.customerName)}</strong> — ${escapeHtml(b.serviceName)}<br />
+            <small>${escapeHtml(b.bookingDate)} ${escapeHtml(b.bookingTime)} | Status: ${escapeHtml(b.status || "Confirmed")}</small>
+          </div>
+        `;
+      }).join("");
+    }
 
     onAuthStateChanged(auth, (user) => {
       if (unsubscribeBookings) {
@@ -185,57 +502,502 @@
       }
 
       if (user) {
-        authStatus.textContent = `Signed in as ${user.email || user.displayName || user.uid}`;
-        logoutBtn.classList.remove("hidden");
-        authCard.classList.add("hidden");
-        bookingCard.classList.remove("hidden");
-        bookingsListCard.classList.remove("hidden");
+        if (authStatus) authStatus.textContent = `Signed in as ${user.email || user.displayName || user.uid}`;
+        if (authCard) authCard.style.display = "none";
+        if (bookingCard) bookingCard.style.display = "block";
+        if (bookingsListCard) bookingsListCard.style.display = "block";
 
         const q = query(collection(db, "bookings"), where("userId", "==", user.uid));
-        unsubscribeBookings = onSnapshot(q, (snapshot) => {
-          if (snapshot.empty) {
-            bookingsList.innerHTML = "<p class='status'>No appointments yet.</p>";
-            return;
+        unsubscribeBookings = onSnapshot(
+          q,
+          (snapshot) => renderBookings(snapshot.docs),
+          (err) => {
+            if (bookingMessage) bookingMessage.textContent = `Sync error: ${err.message}`;
           }
-          bookingsList.innerHTML = snapshot.docs.map((doc) => {
-            const d = doc.data();
-            return `
-              <div class="booking-item">
-                <strong>${d.service || ""}</strong> — ${d.customerName || ""} (${d.phone || ""})<br />
-                <span class="status">${d.date || ""} at ${d.time || ""}</span>
-              </div>
-            `;
-          }).join("");
-        });
+        );
       } else {
-        authStatus.textContent = "Not signed in";
-        logoutBtn.classList.add("hidden");
-        authCard.classList.remove("hidden");
-        bookingCard.classList.add("hidden");
-        bookingsListCard.classList.add("hidden");
+        if (authStatus) authStatus.textContent = "Not signed in";
+        if (authCard) authCard.style.display = "block";
+        if (bookingCard) bookingCard.style.display = "none";
+        if (bookingsListCard) bookingsListCard.style.display = "none";
+        if (bookingsList) bookingsList.innerHTML = "";
       }
     });
+  </script>
 
-    document.getElementById("booking-form").addEventListener("submit", async (e) => {
+    // BOLT widget
+    document.getElementById("boltWidgetBtn").addEventListener("click", () => {
+      const m = document.getElementById("boltModal");
+      m.style.display = m.style.display === "block" ? "none" : "block";
+    });
+    document.getElementById("closeBoltBtn").addEventListener("click", () => {
+      document.getElementById("boltModal").style.display = "none";
+    });
+
+    async function seedStarterDataIfEmpty(uid) {
+      const [sSnap, stSnap, cSnap] = await Promise.all([
+        getDocs(collection(db, "users", uid, "services")),
+        getDocs(collection(db, "users", uid, "staff")),
+        getDocs(collection(db, "users", uid, "customers"))
+      ]);
+      if (sSnap.empty) {
+        for (const item of DEFAULT_SERVICES) await addDoc(collection(db, "users", uid, "services"), item);
+      }
+      if (stSnap.empty) {
+        for (const item of DEFAULT_STAFF) await addDoc(collection(db, "users", uid, "staff"), item);
+      }
+      if (cSnap.empty) {
+        for (const item of DEFAULT_CUSTOMERS) await addDoc(collection(db, "users", uid, "customers"), item);
+      }
+    }
+
+    function attachFirestoreListeners(uid) {
+      unsubscribes.forEach((fn) => fn());
+      unsubscribes = [];
+
+      unsubscribes.push(
+        onSnapshot(collection(db, "users", uid, "services"), (snap) => {
+          servicesList = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          populateServiceSelects();
+          renderServicesTable();
+          renderBookings();
+        })
+      );
+
+      unsubscribes.push(
+        onSnapshot(collection(db, "users", uid, "staff"), (snap) => {
+          staffList = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          populateEditStaffSelect();
+          renderStaffTable();
+          renderBookings();
+        })
+      );
+
+      unsubscribes.push(
+        onSnapshot(collection(db, "users", uid, "customers"), (snap) => {
+          customersList = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          renderCustomersTable();
+        })
+      );
+
+      unsubscribes.push(
+        onSnapshot(collection(db, "users", uid, "bookings"), (snap) => {
+          bookingsList = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          renderBookings();
+        })
+      );
+    }
+
+    function populateServiceSelects() {
+      const addSel = document.getElementById("bookingServiceSelect");
+      const editPrim = document.getElementById("editBookingService");
+      const editAdd = document.getElementById("editBookingAdditionalService");
+
+      const opts = ['<option value="">-- Choose Service --</option>']
+        .concat(servicesList.map((s) =>
+          `<option value="${escapeHtml(s.name)}" data-price="${s.price}" data-duration="${escapeHtml(s.duration)}">${escapeHtml(s.name)} (${escapeHtml(s.duration)}) - ₹${s.price}</option>`
+        ));
+
+      addSel.innerHTML = opts.join("");
+      editPrim.innerHTML = servicesList.map((s) =>
+        `<option value="${escapeHtml(s.name)}" data-price="${s.price}" data-duration="${escapeHtml(s.duration)}">${escapeHtml(s.name)} (${escapeHtml(s.duration)}) - ₹${s.price}</option>`
+      ).join("");
+      editAdd.innerHTML = ['<option value="">-- None --</option>']
+        .concat(servicesList.map((s) =>
+          `<option value="${escapeHtml(s.name)}" data-price="${s.price}">${escapeHtml(s.name)} - ₹${s.price}</option>`
+        )).join("");
+    }
+
+    function populateEditStaffSelect() {
+      const sel = document.getElementById("editBookingStaff");
+      sel.innerHTML = staffList.map((st) =>
+        `<option value="${escapeHtml(st.name)}">${escapeHtml(st.name)} (Can do: ${escapeHtml((st.services || []).join(", "))})</option>`
+      ).join("");
+    }
+
+    function computeBookingSlots(b) {
+      const durMap = Object.fromEntries(servicesList.map((s) => [s.name, s.duration]));
+      const s1 = parseDurationToSlots(durMap[b.service] || "10 mins");
+      const s2 = b.additional_service ? parseDurationToSlots(durMap[b.additional_service] || "10 mins") : 0;
+      return s1 + s2;
+    }
+
+    function renderBookings() {
+      const container = document.getElementById("bookingsContainer");
+      const timeSlots = generateTimeSlots(salonHours);
+      const enriched = bookingsList.map((b) => ({ ...b, duration_slots: computeBookingSlots(b) }));
+
+      if (viewMode === "timeline") {
+        if (!enriched.length) {
+          container.innerHTML = '<p style="text-align: center; color: #7e8299; padding: 20px;">No appointments found.</p>';
+          return;
+        }
+        container.innerHTML = `<div class="timeline-container">${enriched.map((b) => `
+          <div class="timeline-item">
+            <div class="timeline-dot"></div>
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px;">
+              <div>
+                <span class="badge" style="background: #3699ff; color: white;">${escapeHtml(b.datetime || "")}</span>
+                <h4 style="margin: 6px 0;">${escapeHtml(b.customer)} (${escapeHtml(b.country_code || "+91")} ${escapeHtml(b.customer_phone || "")}) — <span style="color: #1bc5bd;">${escapeHtml(b.service)}${b.additional_service ? " + " + escapeHtml(b.additional_service) : ""}</span></h4>
+                <p style="margin: 0; font-size: 13px; color: #7e8299;">Stylist: <strong>${escapeHtml(b.staff)}</strong> | Slot: ${escapeHtml(timeSlots[Number(b.start_slot)] || "—")} | Status: <strong>${escapeHtml(b.status)}</strong></p>
+              </div>
+              <div style="display: flex; gap: 8px; align-items: center;">
+                <strong style="color: #1bc5bd;">₹${Number(b.amount || 0)}</strong>
+                <button type="button" class="btn btn-outline edit-b-btn" data-id="${b.id}" style="padding: 4px 8px; font-size: 11px; background: #3699ff; color: #fff;">Edit</button>
+                <button type="button" class="btn btn-danger del-b-btn" data-id="${b.id}" style="padding: 4px 8px; font-size: 11px;">Delete</button>
+              </div>
+            </div>
+          </div>
+        `).join("")}</div>`;
+      } else {
+        const headCols = [`<th style="width: 110px;">⏰ Time Slot</th>`]
+          .concat(staffList.map((st) => `<th>${escapeHtml(st.name)}</th>`)).join("");
+
+        const rows = timeSlots.map((slotLabel, idx) => {
+          const cells = staffList.map((st) => {
+            let matched = null;
+            let blocked = false;
+            for (const b of enriched) {
+              if (String(b.staff || "").toLowerCase().trim() === String(st.name || "").toLowerCase().trim()) {
+                const startIdx = Number(b.start_slot ?? 0);
+                const span = Number(b.duration_slots ?? 1);
+                if (idx === startIdx) {
+                  matched = b;
+                  break;
+                } else if (idx > startIdx && idx < startIdx + span) {
+                  blocked = true;
+                  break;
+                }
+              }
+            }
+            if (matched) {
+              return `<td>
+                <div class="matrix-cell-booked">
+                  <strong style="color: #1e1e2d; font-size: 11px;">${escapeHtml(matched.customer)}</strong>
+                  <div style="font-size: 10px; color: #1bc5bd;">${escapeHtml(matched.service)}${matched.additional_service ? " + " + escapeHtml(matched.additional_service) : ""}</div>
+                  <div style="font-size: 9px; color: #666;">Status: ${escapeHtml(matched.status)}</div>
+                  <div style="display: flex; gap: 3px; margin-top: 4px; flex-wrap: wrap;">
+                    <button type="button" class="btn btn-outline edit-b-btn" data-id="${matched.id}" style="padding: 2px 5px; font-size: 9px; background: #3699ff; color: #fff;">Edit</button>
+                    <button type="button" class="btn btn-danger del-b-btn" data-id="${matched.id}" style="padding: 2px 5px; font-size: 9px;">Delete</button>
+                  </div>
+                </div>
+              </td>`;
+            }
+            if (blocked) {
+              return `<td><div class="matrix-cell-blocked">Unavailable (Busy)</div></td>`;
+            }
+            return `<td>
+              <div class="matrix-cell-empty">
+                <button type="button" class="btn btn-outline slot-book-btn" data-staff="${escapeHtml(st.name)}" data-slot="${idx}" style="padding: 3px 6px; font-size: 10px; background: #e8fff3; color: #1bc5bd;">+ Book</button>
+              </div>
+            </td>`;
+          }).join("");
+
+          return `<tr><td style="background-color: #f8f9fa; font-weight: bold; color: #3699ff;">${escapeHtml(slotLabel)}</td>${cells}</tr>`;
+        }).join("");
+
+        container.innerHTML = `<table class="grid-matrix"><thead><tr>${headCols}</tr></thead><tbody>${rows}</tbody></table>`;
+      }
+
+      container.querySelectorAll(".slot-book-btn").forEach((btn) => {
+        btn.addEventListener("click", () => openBookingModal(btn.dataset.staff, Number(btn.dataset.slot)));
+      });
+      container.querySelectorAll(".edit-b-btn").forEach((btn) => {
+        btn.addEventListener("click", () => openEditBookingModal(btn.dataset.id));
+      });
+      container.querySelectorAll(".del-b-btn").forEach((btn) => {
+        btn.addEventListener("click", () => handleDeleteBookingClick(btn.dataset.id));
+      });
+    }
+
+    // Auto-fill helpers
+    document.getElementById("bookingCustomerName").addEventListener("input", (e) => {
+      const val = e.target.value.trim().toLowerCase();
+      const found = customersList.find((c) => String(c.name || "").toLowerCase() === val);
+      if (found && found.phone) document.getElementById("bookingPhoneInput").value = found.phone;
+    });
+
+    document.getElementById("bookingPhoneInput").addEventListener("input", (e) => {
+      const val = e.target.value.trim();
+      const found = customersList.find((c) => String(c.phone || "") === val);
+      if (found && found.name) document.getElementById("bookingCustomerName").value = found.name;
+    });
+
+    document.getElementById("bookingServiceSelect").addEventListener("change", (e) => {
+      const opt = e.target.options[e.target.selectedIndex];
+      document.getElementById("bookingAmountInput").value = opt.getAttribute("data-price") || "";
+      document.getElementById("bookingDurationDisplay").textContent = opt.getAttribute("data-duration") || "--";
+    });
+
+    function openBookingModal(staffName, slotIdx) {
+      document.getElementById("modalStaff").value = staffName;
+      document.getElementById("modalStartSlot").value = slotIdx;
+      document.getElementById("displayStaff").textContent = staffName.toUpperCase();
+      document.getElementById("bookingDurationDisplay").textContent = "--";
+      document.getElementById("bookingModal").style.display = "flex";
+    }
+    document.getElementById("closeBookingModalBtn").addEventListener("click", () => {
+      document.getElementById("bookingModal").style.display = "none";
+    });
+
+    document.getElementById("addBookingForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      bookingMessage.textContent = "";
-      const user = auth.currentUser;
-      if (!user) return;
+      if (!currentUser) return;
+      const customerName = document.getElementById("bookingCustomerName").value.trim();
+      const customerPhone = document.getElementById("bookingPhoneInput").value.trim();
+      const serviceName = document.getElementById("bookingServiceSelect").value;
 
-      try {
-        await addDoc(collection(db, "bookings"), {
-          userId: user.uid,
-          customerName: document.getElementById("customer-name").value.trim(),
-          phone: document.getElementById("customer-phone").value.trim(),
-          service: document.getElementById("service-name").value.trim(),
-          date: document.getElementById("appointment-date").value,
-          time: document.getElementById("appointment-time").value,
-          createdAt: serverTimestamp()
+      await addDoc(collection(db, "users", currentUser.uid, "bookings"), {
+        datetime: new Date().toLocaleString("en-IN", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }),
+        customer: customerName,
+        country_code: document.getElementById("bookingCountryCode").value,
+        customer_phone: customerPhone,
+        service: serviceName,
+        additional_service: "",
+        staff: document.getElementById("modalStaff").value,
+        status: document.getElementById("bookingStatus").value,
+        b_type: document.getElementById("bookingType").value,
+        amount: parseFloat(document.getElementById("bookingAmountInput").value || 0),
+        start_slot: Number(document.getElementById("modalStartSlot").value || 0)
+      });
+
+      const existingCust = customersList.find(
+        (c) => String(c.phone || "") === customerPhone || String(c.name || "").toLowerCase() === customerName.toLowerCase()
+      );
+      if (!existingCust) {
+        await addDoc(collection(db, "users", currentUser.uid, "customers"), {
+          name: customerName,
+          gender: "Female",
+          phone: customerPhone,
+          past_services: [serviceName]
         });
-        e.target.reset();
-        bookingMessage.textContent = "Appointment saved!";
-      } catch (err) {
-        bookingMessage.textContent = `Error: ${err.message}`;
+      } else {
+        const updatedPast = Array.isArray(existingCust.past_services) ? [...existingCust.past_services, serviceName] : [serviceName];
+        await updateDoc(doc(db, "users", currentUser.uid, "customers", existingCust.id), { past_services: updatedPast });
+      }
+
+      e.target.reset();
+      document.getElementById("bookingModal").style.display = "none";
+    });
+
+    function checkStaffCompetency() {
+      const staffName = document.getElementById("editBookingStaff").value.trim().toLowerCase();
+      const addService = document.getElementById("editBookingAdditionalService").value;
+      const warningBox = document.getElementById("staffCompetencyWarning");
+
+      if (!addService) {
+        warningBox.style.display = "none";
+        return;
+      }
+      const stObj = staffList.find((s) => String(s.name || "").trim().toLowerCase() === staffName);
+      if (stObj && Array.isArray(stObj.services) && !stObj.services.includes(addService)) {
+        const qualified = staffList.filter((s) => (s.services || []).includes(addService)).map((s) => s.name).join(", ");
+        warningBox.textContent = `⚠️ Current stylist (${staffName}) is not listed for "${addService}". Qualified stylists: ${qualified || "None listed"}.`;
+        warningBox.style.display = "block";
+      } else {
+        warningBox.style.display = "none";
+      }
+    }
+
+    function updateEditServiceDetails() {
+      const priceMap = Object.fromEntries(servicesList.map((s) => [s.name, Number(s.price || 0)]));
+      const p1 = priceMap[document.getElementById("editBookingService").value] || 0;
+      const p2 = priceMap[document.getElementById("editBookingAdditionalService").value] || 0;
+      document.getElementById("editBookingAmount").value = p1 + p2;
+      checkStaffCompetency();
+    }
+
+    document.getElementById("editBookingService").addEventListener("change", updateEditServiceDetails);
+    document.getElementById("editBookingAdditionalService").addEventListener("change", updateEditServiceDetails);
+    document.getElementById("editBookingStaff").addEventListener("change", checkStaffCompetency);
+
+    function openEditBookingModal(bookingId) {
+      const b = bookingsList.find((item) => item.id === bookingId);
+      if (!b) return;
+      const timeSlots = generateTimeSlots(salonHours);
+      document.getElementById("editBookingSlot").innerHTML = timeSlots
+        .map((label, idx) => `<option value="${idx}">${escapeHtml(label)}</option>`).join("");
+
+      document.getElementById("editBookingDocId").value = b.id;
+      document.getElementById("editBookingCustomer").value = b.customer || "";
+      document.getElementById("editBookingCountryCode").value = b.country_code || "+91";
+      document.getElementById("editBookingPhone").value = b.customer_phone || "";
+      document.getElementById("editBookingService").value = b.service || "";
+      document.getElementById("editBookingAdditionalService").value = b.additional_service || "";
+      document.getElementById("editBookingStaff").value = b.staff || "";
+      document.getElementById("editBookingSlot").value = Number(b.start_slot ?? 0);
+      document.getElementById("editBookingStatus").value = b.status || "Confirmed";
+      document.getElementById("editBookingType").value = b.b_type || "Walk-in";
+      document.getElementById("editBookingAmount").value = b.amount ?? 0;
+
+      checkStaffCompetency();
+      document.getElementById("editBookingModal").style.display = "flex";
+    }
+    document.getElementById("closeEditBookingModalBtn").addEventListener("click", () => {
+      document.getElementById("editBookingModal").style.display = "none";
+    });
+
+    document.getElementById("editBookingForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentUser) return;
+      const docId = document.getElementById("editBookingDocId").value;
+      await updateDoc(doc(db, "users", currentUser.uid, "bookings", docId), {
+        customer: document.getElementById("editBookingCustomer").value.trim(),
+        country_code: document.getElementById("editBookingCountryCode").value,
+        customer_phone: document.getElementById("editBookingPhone").value.trim(),
+        service: document.getElementById("editBookingService").value,
+        additional_service: document.getElementById("editBookingAdditionalService").value,
+        staff: document.getElementById("editBookingStaff").value,
+        start_slot: Number(document.getElementById("editBookingSlot").value || 0),
+        status: document.getElementById("editBookingStatus").value,
+        b_type: document.getElementById("editBookingType").value,
+        amount: parseFloat(document.getElementById("editBookingAmount").value || 0)
+      });
+      document.getElementById("editBookingModal").style.display = "none";
+    });
+
+    async function handleDeleteBookingClick(bookingId) {
+      if (!currentUser) return;
+      const b = bookingsList.find((item) => item.id === bookingId);
+      if (!b) return;
+
+      if (b.status === "In progress") {
+        alert('❌ Error: You cannot delete a booking that is currently "In progress".');
+        return;
+      }
+      if (b.status === "At the store") {
+        document.getElementById("deleteBookingDocId").value = b.id;
+        document.getElementById("deleteCustomerLabel").textContent = b.customer || "";
+        document.getElementById("deleteReasonInput").value = "";
+        document.getElementById("deleteReasonModal").style.display = "flex";
+      } else if (confirm("Are you sure you want to delete this booking?")) {
+        await deleteDoc(doc(db, "users", currentUser.uid, "bookings", b.id));
+      }
+    }
+
+    document.getElementById("closeDeleteReasonModalBtn").addEventListener("click", () => {
+      document.getElementById("deleteReasonModal").style.display = "none";
+    });
+
+    document.getElementById("deleteReasonForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentUser) return;
+      const docId = document.getElementById("deleteBookingDocId").value;
+      const reason = document.getElementById("deleteReasonInput").value.trim();
+      await deleteDoc(doc(db, "users", currentUser.uid, "bookings", docId));
+      document.getElementById("deleteReasonModal").style.display = "none";
+      alert(`Deleted "At the store" booking. Recorded reason: ${reason}`);
+    });
+
+    // Staff CRUD
+    document.getElementById("openAddStaffBtn").addEventListener("click", () => {
+      document.getElementById("staffModal").style.display = "flex";
+    });
+    document.getElementById("closeStaffModalBtn").addEventListener("click", () => {
+      document.getElementById("staffModal").style.display = "none";
+    });
+    document.getElementById("addStaffForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentUser) return;
+      const servicesArr = document.getElementById("staffServicesInput").value.split(",").map((s) => s.trim()).filter(Boolean);
+      await addDoc(collection(db, "users", currentUser.uid, "staff"), {
+        name: document.getElementById("staffNameInput").value.trim(),
+        gender: document.getElementById("staffGenderInput").value,
+        services: servicesArr
+      });
+      e.target.reset();
+      document.getElementById("staffModal").style.display = "none";
+    });
+
+    document.getElementById("closeEditStaffModalBtn").addEventListener("click", () => {
+      document.getElementById("editStaffModal").style.display = "none";
+    });
+    document.getElementById("editStaffForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentUser) return;
+      const docId = document.getElementById("editStaffDocId").value;
+      const servicesArr = document.getElementById("editStaffServicesInput").value.split(",").map((s) => s.trim()).filter(Boolean);
+      await updateDoc(doc(db, "users", currentUser.uid, "staff", docId), {
+        name: document.getElementById("editStaffNameInput").value.trim(),
+        gender: document.getElementById("editStaffGenderInput").value,
+        services: servicesArr
+      });
+      document.getElementById("editStaffModal").style.display = "none";
+    });
+
+    function renderStaffTable() {
+      const tbody = document.getElementById("staffTableBody");
+      tbody.innerHTML = staffList.map((st) => `
+        <tr>
+          <td><strong>${escapeHtml(st.name)}</strong></td>
+          <td>${escapeHtml(st.gender || "")}</td>
+          <td>${escapeHtml((st.services || []).join(", "))}</td>
+          <td>
+            <button type="button" class="btn btn-outline edit-st-btn" data-id="${st.id}" style="padding: 3px 8px; font-size: 11px; background: #3699ff; color: white;">Edit</button>
+            <button type="button" class="btn btn-danger del-st-btn" data-id="${st.id}" style="padding: 3px 8px; font-size: 11px;">Delete</button>
+          </td>
+        </tr>
+      `).join("");
+
+      tbody.querySelectorAll(".edit-st-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const st = staffList.find((x) => x.id === btn.dataset.id);
+          if (!st) return;
+          document.getElementById("editStaffDocId").value = st.id;
+          document.getElementById("editStaffNameInput").value = st.name || "";
+          document.getElementById("editStaffGenderInput").value = st.gender || "Female";
+          document.getElementById("editStaffServicesInput").value = (st.services || []).join(", ");
+          document.getElementById("editStaffModal").style.display = "flex";
+        });
+      });
+
+      tbody.querySelectorAll(".del-st-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          if (!currentUser) return;
+          if (confirm("Delete stylist?") && currentUser) {
+            await deleteDoc(doc(db, "users", currentUser.uid, "staff", btn.dataset.id));
+          }
+        });
+      });
+    }
+
+    function renderCustomersTable() {
+      document.getElementById("customersTableBody").innerHTML = customersList.map((c) => `
+        <tr>
+          <td>${escapeHtml(c.phone || "")}</td>
+          <td><strong>${escapeHtml(c.name || "")}</strong></td>
+          <td>${escapeHtml(c.gender || "")}</td>
+          <td>${(c.past_services || []).length}</td>
+        </tr>
+      `).join("");
+    }
+
+    function renderServicesTable() {
+      document.getElementById("servicesTableBody").innerHTML = servicesList.map((s) => `
+        <tr>
+          <td><strong>${escapeHtml(s.name || "")}</strong></td>
+          <td>${escapeHtml(s.category || "")}</td>
+          <td>${escapeHtml(s.duration || "")}</td>
+          <td>₹${Number(s.price || 0)}</td>
+        </tr>
+      `).join("");
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      currentUser = user;
+      if (user) {
+        document.getElementById("authSection").style.display = "none";
+        document.getElementById("appSection").style.display = "block";
+        const label = user.displayName || user.email || "User";
+        document.getElementById("userLabel").textContent = label;
+        document.getElementById("userAvatar").textContent = label.charAt(0).toUpperCase();
+        await seedStarterDataIfEmpty(user.uid);
+        attachFirestoreListeners(user.uid);
+      } else {
+        unsubscribes.forEach((fn) => fn());
+        unsubscribes = [];
+        document.getElementById("appSection").style.display = "none";
+        document.getElementById("authSection").style.display = "block";
       }
     });
   </script>
