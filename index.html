@@ -61,6 +61,12 @@
   </style>
 </head>
 <body>
+  <datalist id="runningHoursPresets">
+    <option value="09:00 AM - 05:00 PM"></option>
+    <option value="09:00 AM - 09:00 PM"></option>
+    <option value="10:00 AM - 08:00 PM"></option>
+  </datalist>
+
   <!-- AUTH VIEW -->
   <div id="authSection" class="auth-container">
     <h2 id="authTitle">TYCHE — Log In</h2>
@@ -70,22 +76,34 @@
     <form id="emailAuthForm">
       <div id="signupFields" style="display: none;">
         <div class="form-group">
-          <label>Name (enter "Owner" or "Manager" to register a salon, or your staff name)</label>
-          <input type="text" id="signupSalonName" placeholder="e.g. Owner, Manager, or Stylist Name" />
+          <label>Your Name</label>
+          <input type="text" id="signupUserName" placeholder="Enter your full name" />
         </div>
 
-        <div id="ownerSalonFields" style="display: none;">
+        <div class="form-group">
+          <label>Role</label>
+          <select id="signupRole">
+            <option value="owner" selected>Owner</option>
+            <option value="manager">Manager</option>
+            <option value="stylist">Stylist</option>
+            <option value="beautician">Beautician</option>
+          </select>
+        </div>
+
+        <div id="ownerSalonFields">
           <div class="form-group">
             <label>Salon Name</label>
             <input type="text" id="ownerSalonBrandName" placeholder="e.g. Salon Name" />
           </div>
           <div class="form-group">
-            <label>Running Hours</label>
-            <select id="ownerRunningHours">
-              <option value="09:00 AM - 05:00 PM" selected>09:00 AM - 05:00 PM</option>
-              <option value="09:00 AM - 09:00 PM">09:00 AM - 09:00 PM</option>
-              <option value="10:00 AM - 08:00 PM">10:00 AM - 08:00 PM</option>
-            </select>
+            <label>Running Hours (Type or pick a preset)</label>
+            <input
+              type="text"
+              id="ownerRunningHours"
+              list="runningHoursPresets"
+              value="09:00 AM - 05:00 PM"
+              placeholder="e.g. 09:00 AM - 09:00 PM"
+            />
           </div>
           <div class="form-group">
             <label>Salon Address</label>
@@ -145,11 +163,13 @@
           </div>
           <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
             <label style="font-size: 12px; font-weight: 600; color: #5e6278;">Hours:
-              <select id="hoursSelect" style="width: auto; margin-left: 6px;">
-                <option value="09:00 AM - 05:00 PM" selected>09:00 AM - 05:00 PM</option>
-                <option value="09:00 AM - 09:00 PM">09:00 AM - 09:00 PM</option>
-                <option value="10:00 AM - 08:00 PM">10:00 AM - 08:00 PM</option>
-              </select>
+              <input
+                type="text"
+                id="hoursSelect"
+                list="runningHoursPresets"
+                value="09:00 AM - 05:00 PM"
+                style="width: 190px; margin-left: 6px; padding: 6px 10px; font-size: 12px;"
+              />
             </label>
             <button type="button" id="gridViewBtn" class="btn btn-success">Grid View</button>
             <button type="button" id="timelineViewBtn" class="btn btn-outline">Timeline View</button>
@@ -226,12 +246,14 @@
           <input type="text" id="modalOwnerSalonName" required />
         </div>
         <div>
-          <label>Running Hours</label>
-          <select id="modalOwnerRunningHours">
-            <option value="09:00 AM - 05:00 PM" selected>09:00 AM - 05:00 PM</option>
-            <option value="09:00 AM - 09:00 PM">09:00 AM - 09:00 PM</option>
-            <option value="10:00 AM - 08:00 PM">10:00 AM - 08:00 PM</option>
-          </select>
+          <label>Running Hours (Type or pick a preset)</label>
+          <input
+            type="text"
+            id="modalOwnerRunningHours"
+            list="runningHoursPresets"
+            value="09:00 AM - 05:00 PM"
+            required
+          />
         </div>
         <div>
           <label>Salon Address</label>
@@ -525,16 +547,16 @@
       if (infoEl) infoEl.style.display = "none";
     }
 
-    function isOwnerOrManagerName(nameVal) {
-      const normalized = String(nameVal || "").trim().toLowerCase();
-      return normalized === "owner" || normalized === "manager";
+    function isOwnerOrManagerRole(roleVal) {
+      const r = String(roleVal || "").trim().toLowerCase();
+      return r === "owner" || r === "manager";
     }
 
     function syncSignupModeFields() {
-      const nameInput = document.getElementById("signupSalonName");
+      const roleInput = document.getElementById("signupRole");
       const ownerBox = document.getElementById("ownerSalonFields");
       const noticeBox = document.getElementById("staffLinkNotice");
-      if (!nameInput || !ownerBox || !noticeBox) return;
+      if (!roleInput || !ownerBox || !noticeBox) return;
 
       if (!isSignupMode) {
         ownerBox.style.display = "none";
@@ -542,15 +564,16 @@
         return;
       }
 
-      const isOwnerRole = isOwnerOrManagerName(nameInput.value);
-      ownerBox.style.display = isOwnerRole ? "block" : "none";
-      document.getElementById("ownerSalonBrandName").required = isOwnerRole;
-      document.getElementById("ownerSalonAddress").required = isOwnerRole;
-      document.getElementById("ownerSalonPhone").required = isOwnerRole;
+      const isSalonAdmin = isOwnerOrManagerRole(roleInput.value);
+      ownerBox.style.display = isSalonAdmin ? "block" : "none";
+      document.getElementById("ownerSalonBrandName").required = isSalonAdmin;
+      document.getElementById("ownerRunningHours").required = isSalonAdmin;
+      document.getElementById("ownerSalonAddress").required = isSalonAdmin;
+      document.getElementById("ownerSalonPhone").required = isSalonAdmin;
 
-      if (!isOwnerRole) {
+      if (!isSalonAdmin) {
         noticeBox.textContent =
-          "Staff sign-up checks if your name or email is listed in a salon owner's staff profile. Otherwise, please let the owner or manager sign up first.";
+          "Your name and role must match a staff profile saved under a salon owner. Otherwise, please let the owner or manager sign up first.";
         noticeBox.style.display = "block";
       } else {
         noticeBox.style.display = "none";
@@ -558,16 +581,10 @@
     }
 
     function applySalonHoursSelection(hoursVal) {
-      salonHours = hoursVal || "09:00 AM - 05:00 PM";
-      const select = document.getElementById("hoursSelect");
-      if (select) {
-        if (!Array.from(select.options).some((o) => o.value === salonHours)) {
-          const opt = document.createElement("option");
-          opt.value = salonHours;
-          opt.textContent = salonHours;
-          select.appendChild(opt);
-        }
-        select.value = salonHours;
+      salonHours = String(hoursVal || "09:00 AM - 05:00 PM").trim() || "09:00 AM - 05:00 PM";
+      const input = document.getElementById("hoursSelect");
+      if (input) {
+        input.value = salonHours;
       }
     }
 
@@ -590,9 +607,10 @@
       }
     }
 
-    async function findMatchingSalonOwner(enteredName, enteredEmail) {
+    async function findMatchingSalonStaff(enteredName, enteredEmail, selectedRole) {
       const normName = String(enteredName || "").trim().toLowerCase();
       const normEmail = String(enteredEmail || "").trim().toLowerCase();
+      const normRole = String(selectedRole || "").trim().toLowerCase();
 
       const usersSnap = await getDocs(collection(db, "users"));
       for (const userDoc of usersSnap.docs) {
@@ -604,7 +622,13 @@
           const st = stDoc.data() || {};
           const stName = String(st.name || "").trim().toLowerCase();
           const stEmail = String(st.email || "").trim().toLowerCase();
-          return (normName && stName === normName) || (normEmail && stEmail === normEmail);
+          const stCategory = String(st.category || "stylist").trim().toLowerCase();
+
+          const identityMatches =
+            (normName && stName === normName) || (normEmail && stEmail === normEmail);
+          const roleMatches = !normRole || stCategory === normRole;
+
+          return identityMatches && roleMatches;
         });
 
         if (matched) {
@@ -664,7 +688,7 @@
     }
 
     // Auth listeners
-    document.getElementById("signupSalonName")?.addEventListener("input", syncSignupModeFields);
+    document.getElementById("signupRole")?.addEventListener("change", syncSignupModeFields);
 
     document.getElementById("toggleAuthModeBtn")?.addEventListener("click", (e) => {
       e.preventDefault();
@@ -691,38 +715,41 @@
           return;
         }
 
-        const enteredName = document.getElementById("signupSalonName").value.trim();
-        if (isOwnerOrManagerName(enteredName)) {
+        const enteredName = document.getElementById("signupUserName").value.trim();
+        const selectedRole = document.getElementById("signupRole").value;
+
+        if (!enteredName) {
+          showAuthError("Please enter your name.");
+          return;
+        }
+
+        if (isOwnerOrManagerRole(selectedRole)) {
           const salonName = document.getElementById("ownerSalonBrandName").value.trim();
-          const runningHours = document.getElementById("ownerRunningHours").value;
+          const runningHours = document.getElementById("ownerRunningHours").value.trim() || "09:00 AM - 05:00 PM";
           const address = document.getElementById("ownerSalonAddress").value.trim();
           const phone = document.getElementById("ownerSalonPhone").value.trim();
 
           const cred = await createUserWithEmailAndPassword(auth, email, password);
-          if (salonName) {
-            await updateProfile(cred.user, { displayName: salonName });
-          }
+          await updateProfile(cred.user, { displayName: enteredName });
           await setDoc(doc(db, "users", cred.user.uid), {
             email,
-            displayName: salonName || enteredName,
-            role: "owner",
+            displayName: enteredName,
+            role: selectedRole,
             salon: { name: salonName, runningHours, address, phone }
           }, { merge: true });
           applySalonHoursSelection(runningHours);
         } else {
-          const matchedSalon = await findMatchingSalonOwner(enteredName, email);
+          const matchedSalon = await findMatchingSalonStaff(enteredName, email, selectedRole);
           if (!matchedSalon) {
             showAuthError("Please let the owner or manager sign up first.");
             return;
           }
           const cred = await createUserWithEmailAndPassword(auth, email, password);
-          if (enteredName) {
-            await updateProfile(cred.user, { displayName: enteredName });
-          }
+          await updateProfile(cred.user, { displayName: enteredName });
           await setDoc(doc(db, "users", cred.user.uid), {
             email,
-            displayName: enteredName || email,
-            role: "staff",
+            displayName: enteredName,
+            role: selectedRole,
             salonOwnerUid: matchedSalon.ownerUid,
             salonName: matchedSalon.salonName
           }, { merge: true });
@@ -741,8 +768,10 @@
         const existingSnap = await getDoc(userDocRef);
 
         if (isSignupMode) {
-          const enteredName = document.getElementById("signupSalonName").value.trim();
-          if (isOwnerOrManagerName(enteredName)) {
+          const enteredName = document.getElementById("signupUserName").value.trim() || user.displayName || "";
+          const selectedRole = document.getElementById("signupRole").value;
+
+          if (isOwnerOrManagerRole(selectedRole)) {
             pendingGoogleOwnerUser = user;
             document.getElementById("modalOwnerSalonName").value = user.displayName || "";
             document.getElementById("modalOwnerRunningHours").value = "09:00 AM - 05:00 PM";
@@ -752,7 +781,7 @@
             return;
           }
 
-          const matchedSalon = await findMatchingSalonOwner(enteredName || user.displayName, user.email || "");
+          const matchedSalon = await findMatchingSalonStaff(enteredName, user.email || "", selectedRole);
           if (!matchedSalon) {
             await signOut(auth);
             showAuthError("Please let the owner or manager sign up first.");
@@ -761,8 +790,8 @@
 
           await setDoc(userDocRef, {
             email: user.email || "",
-            displayName: enteredName || user.displayName || user.email || "Staff",
-            role: "staff",
+            displayName: enteredName || user.email || "Staff",
+            role: selectedRole,
             salonOwnerUid: matchedSalon.ownerUid,
             salonName: matchedSalon.salonName
           }, { merge: true });
@@ -789,18 +818,18 @@
       const targetUser = pendingGoogleOwnerUser || auth.currentUser;
       if (!targetUser) return;
 
+      const enteredName = document.getElementById("signupUserName")?.value.trim() || targetUser.displayName || "Owner";
+      const selectedRole = document.getElementById("signupRole")?.value || "owner";
       const salonName = document.getElementById("modalOwnerSalonName").value.trim();
-      const runningHours = document.getElementById("modalOwnerRunningHours").value;
+      const runningHours = document.getElementById("modalOwnerRunningHours").value.trim() || "09:00 AM - 05:00 PM";
       const address = document.getElementById("modalOwnerSalonAddress").value.trim();
       const phone = document.getElementById("modalOwnerSalonPhone").value.trim();
 
-      if (salonName) {
-        await updateProfile(targetUser, { displayName: salonName });
-      }
+      await updateProfile(targetUser, { displayName: enteredName });
       await setDoc(doc(db, "users", targetUser.uid), {
         email: targetUser.email || "",
-        displayName: salonName,
-        role: "owner",
+        displayName: enteredName,
+        role: selectedRole,
         salon: { name: salonName, runningHours, address, phone }
       }, { merge: true });
 
@@ -842,7 +871,7 @@
       renderBookings();
     });
 
-    document.getElementById("hoursSelect")?.addEventListener("change", (e) => {
+    document.getElementById("hoursSelect")?.addEventListener("input", (e) => {
       salonHours = e.target.value;
       renderBookings();
     });
