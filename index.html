@@ -20,18 +20,27 @@
     .auth-container h2 { text-align: center; color: #1e1e2d; margin-top: 0; margin-bottom: 20px; }
     .form-group { margin-bottom: 14px; }
     .form-group label, .modal-card label { display: block; font-size: 12px; font-weight: 600; color: #5e6278; margin-bottom: 5px; }
-    input[type="text"], input[type="date"], input[type="email"], input[type="password"], input[type="number"], input[type="tel"], select, textarea {
+    input[type="text"], input[type="date"], input[type="datetime-local"], input[type="email"], input[type="password"], input[type="number"], input[type="tel"], select, textarea {
       padding: 9px 12px; border: 1px solid #e4e6ef; border-radius: 6px; font-size: 14px; box-sizing: border-box; width: 100%;
     }
     .btn { padding: 9px 16px; background: #3699ff; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 14px; }
     .btn:hover { opacity: 0.92; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
     .btn-outline { background: #e4e6ef; color: #3f4254; }
     .btn-success { background: #1bc5bd; }
     .btn-danger { background: #f64e60; }
     .btn-google { background: #ffffff; color: #1e1e2d; border: 1px solid #dcdfe6; width: 100%; margin-top: 10px; }
     .badge { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; display: inline-block; }
+    .badge-active { background: #e8fff3; color: #1bc5bd; }
+    .badge-inactive { background: #fff5f8; color: #f64e60; }
     .alert-err { background: #fff5f8; color: #f64e60; border: 1px solid #f64e60; padding: 10px 12px; border-radius: 6px; margin-bottom: 14px; font-size: 13px; display: none; }
     .alert-info { background: #eef6ff; color: #0066cc; border: 1px solid #b5d7ff; padding: 10px 12px; border-radius: 6px; margin-bottom: 14px; font-size: 13px; display: none; }
+
+    .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 15px; }
+    .plan-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+    .plan-card { border-radius: 10px; padding: 18px; color: #ffffff; box-shadow: 0 3px 10px rgba(0,0,0,0.08); }
+    .color-swatches { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+    .swatch-btn { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #ffffff; box-shadow: 0 0 0 1px #ccc; cursor: pointer; }
 
     .bolt-widget { position: fixed; bottom: 20px; right: 20px; background: #1e1e2d; color: white; border-radius: 50px; padding: 10px 20px; box-shadow: 0 5px 20px rgba(0,0,0,0.3); z-index: 2000; display: flex; align-items: center; gap: 10px; cursor: pointer; border: 2px solid #ffc107; font-weight: bold; }
     .bolt-modal { display: none; position: fixed; bottom: 80px; right: 20px; width: 350px; background: white; border-radius: 12px; box-shadow: 0 5px 25px rgba(0,0,0,0.2); z-index: 2001; border: 2px solid #ffc107; overflow: hidden; }
@@ -150,6 +159,8 @@
       <button type="button" class="nav-btn" data-tab="staff">🧑‍💼 Stylists / Staff</button>
       <button type="button" class="nav-btn" data-tab="customers">👥 Customers</button>
       <button type="button" class="nav-btn" data-tab="services">🏷️ Services</button>
+      <button type="button" class="nav-btn" data-tab="coupons">🎟️ Coupons</button>
+      <button type="button" class="nav-btn" data-tab="memberships">👑 Memberships</button>
       <button type="button" id="logoutBtn" class="nav-btn" style="color: #f64e60; margin-top: 25px;">🚪 Log Out</button>
     </div>
 
@@ -214,6 +225,84 @@
           <table class="data-table">
             <thead><tr><th>Service Name</th><th>Category</th><th>Duration</th><th>Price</th></tr></thead>
             <tbody id="servicesTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- COUPONS TAB -->
+      <div id="tab-coupons" class="tab-panel" style="display: none;">
+        <div class="header">
+          <div>
+            <h1 style="margin: 0;">🎟️ Coupons</h1>
+            <div style="font-size: 12px; color: #5e6278; margin-top: 4px;">Create and manage discount codes for customers to save money on services or categories.</div>
+          </div>
+          <button type="button" id="openAddCouponBtn" class="btn btn-success">+ Add Coupon</button>
+        </div>
+
+        <div class="card">
+          <div class="filter-bar" id="couponFilterBar">
+            <button type="button" class="btn btn-sm btn-success coupon-filter-btn" data-filter="All">All</button>
+            <button type="button" class="btn btn-sm btn-outline coupon-filter-btn" data-filter="Active">Active</button>
+            <button type="button" class="btn btn-sm btn-outline coupon-filter-btn" data-filter="Expired">Expired</button>
+            <button type="button" class="btn btn-sm btn-outline coupon-filter-btn" data-filter="Archived">Archived</button>
+          </div>
+
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Discount</th>
+                <th>Min Pre-Tax Billing</th>
+                <th>Services & Categories</th>
+                <th>Expires At</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="couponsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- MEMBERSHIPS TAB -->
+      <div id="tab-memberships" class="tab-panel" style="display: none;">
+        <div class="header">
+          <div>
+            <h1 style="margin: 0;">👑 Memberships</h1>
+            <div style="font-size: 12px; color: #5e6278; margin-top: 4px;">Offer membership plans with exclusive benefits for returning clients.</div>
+          </div>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <button type="button" id="toggleMembersSectionBtn" class="btn btn-outline">View Members</button>
+            <button type="button" id="openAddMembershipBtn" class="btn btn-success">+ Add Membership Plan</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="filter-bar" style="justify-content: space-between;">
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+              <input type="text" id="membershipSearchInput" placeholder="Search memberships..." style="width: 220px;" />
+              <button type="button" class="btn btn-sm btn-success membership-filter-btn" data-filter="All">All</button>
+              <button type="button" class="btn btn-sm btn-outline membership-filter-btn" data-filter="Active">Active</button>
+              <button type="button" class="btn btn-sm btn-outline membership-filter-btn" data-filter="Expired">Expired</button>
+              <button type="button" class="btn btn-sm btn-outline membership-filter-btn" data-filter="Inactive">Inactive</button>
+            </div>
+          </div>
+          <div id="membershipsGridContainer" class="plan-grid"></div>
+        </div>
+
+        <div class="card" id="membersAssignmentsCard">
+          <h3 style="margin-top: 0;">👥 Members & Plan Assignments</h3>
+          <form id="assignMembershipForm" style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px;">
+            <input type="text" id="assignMemberNameInput" placeholder="Customer Name" required style="width: 180px;" />
+            <input type="tel" id="assignMemberPhoneInput" placeholder="Phone Number" required style="width: 150px;" />
+            <select id="assignMembershipPlanSelect" style="width: 180px;"></select>
+            <input type="date" id="assignMembershipExpiryInput" value="2027-06-16" required style="width: 160px;" />
+            <button type="submit" class="btn btn-success btn-sm">Assign Plan</button>
+          </form>
+
+          <table class="data-table">
+            <thead><tr><th>Member</th><th>Phone</th><th>Plan</th><th>Expires</th><th>Balance</th><th>Status</th></tr></thead>
+            <tbody id="memberAssignmentsTableBody"></tbody>
           </table>
         </div>
       </div>
@@ -455,6 +544,160 @@
     </div>
   </div>
 
+  <!-- ADD / EDIT COUPON MODAL -->
+  <div id="couponModal" class="modal-overlay">
+    <div class="modal-card" style="max-width: 480px;">
+      <div class="modal-header">
+        <h3 id="couponModalTitle" style="margin: 0;">Add Coupon</h3>
+        <button type="button" class="close-btn" id="closeCouponModalBtn">✕</button>
+      </div>
+      <form id="couponForm" style="display: flex; flex-direction: column; gap: 12px;">
+        <input type="hidden" id="editCouponDocId" />
+        <div id="couponFormError" class="alert-err"></div>
+        <div style="display: flex; gap: 8px; align-items: flex-end;">
+          <div style="flex: 1;">
+            <label>* Coupon Code</label>
+            <input type="text" id="couponCodeInput" required placeholder="e.g. GC8F4F09" style="text-transform: uppercase;" />
+          </div>
+          <button type="button" id="generateCouponBtn" class="btn btn-outline">Generate</button>
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <div style="width: 110px;">
+            <label>Prefix</label>
+            <input type="text" id="couponPrefixInput" placeholder="VIP" />
+          </div>
+          <div style="width: 110px;">
+            <label>Suffix</label>
+            <input type="text" id="couponSuffixInput" placeholder="2026" />
+          </div>
+          <div style="flex: 1;">
+            <label>* Discount</label>
+            <input type="number" step="0.01" min="0.01" id="couponDiscountInput" required placeholder="20" />
+          </div>
+          <div style="width: 85px;">
+            <label>Unit</label>
+            <select id="couponDiscountTypeSelect">
+              <option value="%" selected>%</option>
+              <option value="₹">₹</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label>Minimum Pre-Tax Billing Amount (₹)</label>
+          <input type="number" step="0.01" min="0" id="couponMinBillingInput" value="500" />
+        </div>
+        <div>
+          <label>Services (Comma separated or leave blank for all)</label>
+          <input type="text" id="couponServicesInput" placeholder="e.g. Quick Trim, Haircut & Styling" />
+        </div>
+        <div>
+          <label>Categories (Comma separated)</label>
+          <input type="text" id="couponCategoriesInput" placeholder="e.g. Hair, Skin, Hair Care" />
+        </div>
+        <div>
+          <label>Expires At</label>
+          <input type="datetime-local" id="couponExpiresAtInput" value="2026-12-31T23:59" required />
+        </div>
+        <div>
+          <label>Status</label>
+          <select id="couponStatusSelect">
+            <option value="Active" selected>Active</option>
+            <option value="Expired">Expired</option>
+            <option value="Archived">Archived</option>
+          </select>
+        </div>
+        <button type="submit" id="saveCouponBtn" class="btn btn-success">Save</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ADD / EDIT MEMBERSHIP PLAN MODAL -->
+  <div id="membershipModal" class="modal-overlay">
+    <div class="modal-card" style="max-width: 500px;">
+      <div class="modal-header">
+        <h3 id="membershipModalTitle" style="margin: 0;">Add Membership Plan</h3>
+        <button type="button" class="close-btn" id="closeMembershipModalBtn">✕</button>
+      </div>
+      <form id="membershipForm" style="display: flex; flex-direction: column; gap: 12px;">
+        <input type="hidden" id="editMembershipDocId" />
+        <div id="membershipFormError" class="alert-err"></div>
+        <div>
+          <label>* Name (Should be more than 3 letters)</label>
+          <input type="text" id="membershipNameInput" minlength="4" required placeholder="Enter the plan name (e.g. GOLD)" />
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <div style="flex: 1;">
+            <label>* Validity</label>
+            <select id="membershipValiditySelect" required>
+              <option value="1 Month (30 Days)">1 Month (30 Days)</option>
+              <option value="2 Months (60 Days)">2 Months (60 Days)</option>
+              <option value="3 Months (90 Days)">3 Months (90 Days)</option>
+              <option value="6 Months (180 Days)" selected>6 Months (180 Days)</option>
+              <option value="1 Year (365 Days)">1 Year (365 Days)</option>
+            </select>
+          </div>
+          <div style="flex: 1;">
+            <label>Sell-By</label>
+            <input type="date" id="membershipSellByInput" value="2026-12-31" />
+          </div>
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <div style="flex: 1;">
+            <label>* Price (₹, Should be number more than 0)</label>
+            <input type="number" step="0.01" min="0.01" id="membershipPriceInput" required placeholder="Enter the price" />
+          </div>
+          <div style="flex: 1;">
+            <label>Select Tax</label>
+            <select id="membershipTaxSelect">
+              <option value="No Tax" selected>No Tax</option>
+              <option value="GST 5%">GST 5%</option>
+              <option value="GST 18%">GST 18%</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label>* Color</label>
+          <input type="text" id="membershipColorInput" value="#d4af37" required />
+          <div class="color-swatches">
+            <button type="button" class="swatch-btn" style="background:#f5c400;" data-color="#f5c400"></button>
+            <button type="button" class="swatch-btn" style="background:#1c2541;" data-color="#1c2541"></button>
+            <button type="button" class="swatch-btn" style="background:#5a189a;" data-color="#5a189a"></button>
+            <button type="button" class="swatch-btn" style="background:#0096c7;" data-color="#0096c7"></button>
+            <button type="button" class="swatch-btn" style="background:#2b9348;" data-color="#2b9348"></button>
+            <button type="button" class="swatch-btn" style="background:#e63946;" data-color="#e63946"></button>
+            <button type="button" class="swatch-btn" style="background:#d4af37;" data-color="#d4af37"></button>
+          </div>
+        </div>
+        <div>
+          <label>Complimentary Package</label>
+          <input type="text" id="membershipComplimentaryInput" placeholder="e.g. Hair Spa & Blowdry" />
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <div style="flex: 1;">
+            <label>Prepaid Promotional Balance (₹)</label>
+            <input type="number" step="0.01" min="0" id="membershipPrepaidBalanceInput" value="0" />
+          </div>
+          <div style="flex: 1;">
+            <label>Status</label>
+            <select id="membershipStatusSelect">
+              <option value="Active" selected>Active</option>
+              <option value="Inactive">Inactive</option>
+              <option value="Expired">Expired</option>
+            </select>
+          </div>
+        </div>
+        <div style="display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px;">
+          <label style="display: flex; align-items: center; gap: 6px; margin: 0;"><input type="checkbox" id="membershipHidePriceCheckbox" style="width: auto;" /> Hide Price from Customer</label>
+          <label style="display: flex; align-items: center; gap: 6px; margin: 0;"><input type="checkbox" id="membershipHidePlanCheckbox" style="width: auto;" /> Hide Membership from Customer</label>
+        </div>
+        <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 6px;">
+          <button type="submit" id="saveMembershipExitBtn" class="btn btn-outline">Save and Exit</button>
+          <button type="submit" id="saveMembershipContinueBtn" class="btn btn-success">Save and Continue</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import {
@@ -511,6 +754,35 @@
       { name: "Customer One", gender: "Female", phone: "9335645349", past_services: [] }
     ];
 
+    const DEFAULT_COUPONS = [
+      {
+        code: "WELCOME2026",
+        discount: 15,
+        discountType: "%",
+        minBilling: 500,
+        services: ["Quick Trim", "Haircut & Styling"],
+        categories: ["Hair"],
+        expiresAt: "2026-12-31T23:59",
+        status: "Active"
+      }
+    ];
+
+    const DEFAULT_MEMBERSHIPS = [
+      {
+        name: "GOLD",
+        validity: "6 Months (180 Days)",
+        sellBy: "2026-12-31",
+        price: 2000,
+        tax: "No Tax",
+        color: "#d4af37",
+        complimentary: "Hair Spa",
+        prepaidBalance: 2000,
+        hidePrice: false,
+        hideMembership: false,
+        status: "Active"
+      }
+    ];
+
     let currentUser = null;
     let activeSalonOwnerUid = null;
     let pendingGoogleOwnerUser = null;
@@ -521,6 +793,12 @@
     let staffList = [];
     let customersList = [];
     let servicesList = [];
+    let couponsList = [];
+    let membershipsList = [];
+    let memberAssignmentsList = [];
+    let couponFilter = "All";
+    let membershipFilter = "All";
+    let membershipSearchQuery = "";
     let unsubscribes = [];
 
     function escapeHtml(value) {
@@ -844,14 +1122,18 @@
     });
 
     // Tab navigation
-    document.querySelectorAll(".nav-btn[data-tab]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".nav-btn[data-tab]").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        const tab = btn.getAttribute("data-tab");
-        document.querySelectorAll(".tab-panel").forEach((p) => (p.style.display = "none"));
-        document.getElementById(`tab-${tab}`).style.display = "block";
+    function switchTab(tab) {
+      document.querySelectorAll(".nav-btn[data-tab]").forEach((b) => {
+        b.classList.toggle("active", b.getAttribute("data-tab") === tab);
       });
+      document.querySelectorAll(".tab-panel").forEach((p) => (p.style.display = "none"));
+      document.getElementById(`tab-${tab}`).style.display = "block";
+      if (tab === "coupons") renderCouponsTable();
+      if (tab === "memberships") renderMembershipsTab();
+    }
+
+    document.querySelectorAll(".nav-btn[data-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab")));
     });
 
     // View mode & hours
@@ -886,10 +1168,12 @@
     });
 
     async function seedStarterDataIfEmpty(ownerUid) {
-      const [sSnap, stSnap, cSnap] = await Promise.all([
+      const [sSnap, stSnap, cSnap, cpSnap, mSnap] = await Promise.all([
         getDocs(collection(db, "users", ownerUid, "services")),
         getDocs(collection(db, "users", ownerUid, "staff")),
-        getDocs(collection(db, "users", ownerUid, "customers"))
+        getDocs(collection(db, "users", ownerUid, "customers")),
+        getDocs(collection(db, "users", ownerUid, "coupons")),
+        getDocs(collection(db, "users", ownerUid, "memberships"))
       ]);
       if (sSnap.empty) {
         for (const item of DEFAULT_SERVICES) await addDoc(collection(db, "users", ownerUid, "services"), item);
@@ -899,6 +1183,12 @@
       }
       if (cSnap.empty) {
         for (const item of DEFAULT_CUSTOMERS) await addDoc(collection(db, "users", ownerUid, "customers"), item);
+      }
+      if (cpSnap.empty) {
+        for (const item of DEFAULT_COUPONS) await addDoc(collection(db, "users", ownerUid, "coupons"), item);
+      }
+      if (mSnap.empty) {
+        for (const item of DEFAULT_MEMBERSHIPS) await addDoc(collection(db, "users", ownerUid, "memberships"), item);
       }
     }
 
@@ -935,6 +1225,27 @@
         onSnapshot(collection(db, "users", ownerUid, "bookings"), (snap) => {
           bookingsList = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
           renderBookings();
+        })
+      );
+
+      unsubscribes.push(
+        onSnapshot(collection(db, "users", ownerUid, "coupons"), (snap) => {
+          couponsList = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          renderCouponsTable();
+        })
+      );
+
+      unsubscribes.push(
+        onSnapshot(collection(db, "users", ownerUid, "memberships"), (snap) => {
+          membershipsList = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          renderMembershipsTab();
+        })
+      );
+
+      unsubscribes.push(
+        onSnapshot(collection(db, "users", ownerUid, "memberAssignments"), (snap) => {
+          memberAssignmentsList = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          renderMembershipsTab();
         })
       );
     }
@@ -1351,6 +1662,336 @@
           <td>₹${Number(s.price || 0)}</td>
         </tr>
       `).join("");
+    }
+
+    // Coupons UI & Firestore CRUD
+    document.querySelectorAll(".coupon-filter-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        couponFilter = btn.getAttribute("data-filter") || "All";
+        renderCouponsTable();
+      });
+    });
+
+    document.getElementById("openAddCouponBtn")?.addEventListener("click", () => {
+      document.getElementById("couponModalTitle").textContent = "Add Coupon";
+      document.getElementById("editCouponDocId").value = "";
+      document.getElementById("couponForm").reset();
+      document.getElementById("couponMinBillingInput").value = "500";
+      document.getElementById("couponExpiresAtInput").value = "2026-12-31T23:59";
+      document.getElementById("couponFormError").style.display = "none";
+      document.getElementById("couponModal").style.display = "flex";
+    });
+
+    document.getElementById("closeCouponModalBtn")?.addEventListener("click", () => {
+      document.getElementById("couponModal").style.display = "none";
+    });
+
+    document.getElementById("generateCouponBtn")?.addEventListener("click", () => {
+      const prefix = (document.getElementById("couponPrefixInput").value || "TYCHE").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      const suffix = (document.getElementById("couponSuffixInput").value || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
+      document.getElementById("couponCodeInput").value = `${prefix}${rand}${suffix}`;
+    });
+
+    document.getElementById("couponForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentUser || !activeSalonOwnerUid) return;
+      const errEl = document.getElementById("couponFormError");
+      const code = document.getElementById("couponCodeInput").value.trim().toUpperCase();
+      const discount = Number(document.getElementById("couponDiscountInput").value);
+      if (!code || !(discount > 0)) {
+        errEl.textContent = "Please enter a coupon code and a discount greater than 0.";
+        errEl.style.display = "block";
+        return;
+      }
+
+      const payload = {
+        code,
+        discount,
+        discountType: document.getElementById("couponDiscountTypeSelect").value || "%",
+        minBilling: Number(document.getElementById("couponMinBillingInput").value || 0),
+        services: document.getElementById("couponServicesInput").value.split(",").map((s) => s.trim()).filter(Boolean),
+        categories: document.getElementById("couponCategoriesInput").value.split(",").map((c) => c.trim()).filter(Boolean),
+        expiresAt: document.getElementById("couponExpiresAtInput").value,
+        status: document.getElementById("couponStatusSelect").value || "Active",
+        updatedAt: new Date().toISOString()
+      };
+
+      const docId = document.getElementById("editCouponDocId").value;
+      if (docId) {
+        await updateDoc(doc(db, "users", activeSalonOwnerUid, "coupons", docId), payload);
+      } else {
+        payload.createdAt = new Date().toISOString();
+        await addDoc(collection(db, "users", activeSalonOwnerUid, "coupons"), payload);
+      }
+      document.getElementById("couponModal").style.display = "none";
+    });
+
+    function renderCouponsTable() {
+      const tbody = document.getElementById("couponsTableBody");
+      if (!tbody) return;
+
+      document.querySelectorAll(".coupon-filter-btn").forEach((btn) => {
+        const active = btn.getAttribute("data-filter") === couponFilter;
+        btn.classList.toggle("btn-success", active);
+        btn.classList.toggle("btn-outline", !active);
+      });
+
+      const filtered = couponFilter === "All"
+        ? couponsList
+        : couponsList.filter((c) => String(c.status || "Active").toLowerCase() === couponFilter.toLowerCase());
+
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="7" style="color: #7e8299; padding: 18px;">No coupons found for "${escapeHtml(couponFilter)}".</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((cp) => {
+        const servicesText = Array.isArray(cp.services) && cp.services.length ? cp.services.join(", ") : "All Services";
+        const catText = Array.isArray(cp.categories) && cp.categories.length ? ` (${cp.categories.join(", ")})` : "";
+        const badgeClass = cp.status === "Active" ? "badge-active" : "badge-inactive";
+        return `
+          <tr>
+            <td><strong>${escapeHtml(cp.code)}</strong></td>
+            <td>${escapeHtml(cp.discount)}${escapeHtml(cp.discountType || "%")} off</td>
+            <td>₹${escapeHtml(cp.minBilling ?? 0)}</td>
+            <td>${escapeHtml(servicesText + catText)}</td>
+            <td>${escapeHtml(cp.expiresAt || "")}</td>
+            <td><span class="badge ${badgeClass}">${escapeHtml(cp.status || "Active")}</span></td>
+            <td style="white-space: nowrap;">
+              <button type="button" class="btn btn-sm edit-cp-btn" data-id="${escapeHtml(cp.id)}">Edit</button>
+              <button type="button" class="btn btn-sm btn-danger del-cp-btn" data-id="${escapeHtml(cp.id)}">Delete</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      tbody.querySelectorAll(".edit-cp-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const cp = couponsList.find((x) => x.id === btn.dataset.id);
+          if (!cp) return;
+          document.getElementById("couponModalTitle").textContent = "Edit Coupon";
+          document.getElementById("editCouponDocId").value = cp.id;
+          document.getElementById("couponCodeInput").value = cp.code || "";
+          document.getElementById("couponDiscountInput").value = cp.discount ?? "";
+          document.getElementById("couponDiscountTypeSelect").value = cp.discountType || "%";
+          document.getElementById("couponMinBillingInput").value = cp.minBilling ?? 0;
+          document.getElementById("couponServicesInput").value = Array.isArray(cp.services) ? cp.services.join(", ") : "";
+          document.getElementById("couponCategoriesInput").value = Array.isArray(cp.categories) ? cp.categories.join(", ") : "";
+          document.getElementById("couponExpiresAtInput").value = cp.expiresAt || "2026-12-31T23:59";
+          document.getElementById("couponStatusSelect").value = cp.status || "Active";
+          document.getElementById("couponFormError").style.display = "none";
+          document.getElementById("couponModal").style.display = "flex";
+        });
+      });
+
+      tbody.querySelectorAll(".del-cp-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          if (!currentUser || !activeSalonOwnerUid) return;
+          if (confirm("Delete this coupon?")) {
+            await deleteDoc(doc(db, "users", activeSalonOwnerUid, "coupons", btn.dataset.id));
+          }
+        });
+      });
+    }
+
+    // Memberships UI & Firestore CRUD
+    document.querySelectorAll(".membership-filter-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        membershipFilter = btn.getAttribute("data-filter") || "All";
+        renderMembershipsTab();
+      });
+    });
+
+    document.getElementById("membershipSearchInput")?.addEventListener("input", (e) => {
+      membershipSearchQuery = e.target.value || "";
+      renderMembershipsTab();
+    });
+
+    document.getElementById("toggleMembersSectionBtn")?.addEventListener("click", () => {
+      document.getElementById("membersAssignmentsCard")?.scrollIntoView({ behavior: "smooth" });
+    });
+
+    document.getElementById("openAddMembershipBtn")?.addEventListener("click", () => {
+      document.getElementById("membershipModalTitle").textContent = "Add Membership Plan";
+      document.getElementById("editMembershipDocId").value = "";
+      document.getElementById("membershipForm").reset();
+      document.getElementById("membershipColorInput").value = "#d4af37";
+      document.getElementById("membershipSellByInput").value = "2026-12-31";
+      document.getElementById("membershipPrepaidBalanceInput").value = "0";
+      document.getElementById("membershipFormError").style.display = "none";
+      document.getElementById("membershipModal").style.display = "flex";
+    });
+
+    document.getElementById("closeMembershipModalBtn")?.addEventListener("click", () => {
+      document.getElementById("membershipModal").style.display = "none";
+    });
+
+    document.querySelectorAll(".swatch-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.getElementById("membershipColorInput").value = btn.getAttribute("data-color") || "#d4af37";
+      });
+    });
+
+    document.getElementById("membershipForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentUser || !activeSalonOwnerUid) return;
+      const errEl = document.getElementById("membershipFormError");
+      const name = document.getElementById("membershipNameInput").value.trim();
+      const price = Number(document.getElementById("membershipPriceInput").value);
+      if (name.length <= 3 || !(price > 0)) {
+        errEl.textContent = "Plan name should be more than 3 letters and price should be greater than 0.";
+        errEl.style.display = "block";
+        return;
+      }
+
+      const payload = {
+        name,
+        validity: document.getElementById("membershipValiditySelect").value,
+        sellBy: document.getElementById("membershipSellByInput").value,
+        price,
+        tax: document.getElementById("membershipTaxSelect").value,
+        color: document.getElementById("membershipColorInput").value.trim() || "#d4af37",
+        complimentary: document.getElementById("membershipComplimentaryInput").value.trim(),
+        prepaidBalance: Number(document.getElementById("membershipPrepaidBalanceInput").value || 0),
+        hidePrice: document.getElementById("membershipHidePriceCheckbox").checked,
+        hideMembership: document.getElementById("membershipHidePlanCheckbox").checked,
+        status: document.getElementById("membershipStatusSelect").value || "Active",
+        updatedAt: new Date().toISOString()
+      };
+
+      const docId = document.getElementById("editMembershipDocId").value;
+      const continueMode = e.submitter && e.submitter.id === "saveMembershipContinueBtn";
+      if (docId) {
+        await updateDoc(doc(db, "users", activeSalonOwnerUid, "memberships", docId), payload);
+      } else {
+        payload.createdAt = new Date().toISOString();
+        await addDoc(collection(db, "users", activeSalonOwnerUid, "memberships"), payload);
+      }
+
+      if (continueMode) {
+        document.getElementById("editMembershipDocId").value = "";
+        document.getElementById("membershipNameInput").value = "";
+        document.getElementById("membershipPriceInput").value = "";
+        errEl.style.display = "none";
+      } else {
+        document.getElementById("membershipModal").style.display = "none";
+      }
+    });
+
+    document.getElementById("assignMembershipForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentUser || !activeSalonOwnerUid) return;
+      const planName = document.getElementById("assignMembershipPlanSelect").value;
+      const planObj = membershipsList.find((m) => m.name === planName);
+      await addDoc(collection(db, "users", activeSalonOwnerUid, "memberAssignments"), {
+        memberName: document.getElementById("assignMemberNameInput").value.trim(),
+        phone: document.getElementById("assignMemberPhoneInput").value.trim(),
+        planName,
+        purchased: new Date().toISOString().slice(0, 10),
+        expires: document.getElementById("assignMembershipExpiryInput").value,
+        balance: Number(planObj?.prepaidBalance || planObj?.price || 0),
+        status: "Active"
+      });
+      e.target.reset();
+      document.getElementById("assignMembershipExpiryInput").value = "2027-06-16";
+    });
+
+    function renderMembershipsTab() {
+      const grid = document.getElementById("membershipsGridContainer");
+      const selectEl = document.getElementById("assignMembershipPlanSelect");
+      const assignBody = document.getElementById("memberAssignmentsTableBody");
+      if (!grid) return;
+
+      document.querySelectorAll(".membership-filter-btn").forEach((btn) => {
+        const active = btn.getAttribute("data-filter") === membershipFilter;
+        btn.classList.toggle("btn-success", active);
+        btn.classList.toggle("btn-outline", !active);
+      });
+
+      const q = membershipSearchQuery.trim().toLowerCase();
+      const filtered = membershipsList.filter((m) => {
+        const statusOk = membershipFilter === "All" || String(m.status || "Active").toLowerCase() === membershipFilter.toLowerCase();
+        const searchOk = !q || String(m.name || "").toLowerCase().includes(q) || String(m.validity || "").toLowerCase().includes(q);
+        return statusOk && searchOk;
+      });
+
+      if (!filtered.length) {
+        grid.innerHTML = `<p style="color: #7e8299;">No membership plans found.</p>`;
+      } else {
+        grid.innerHTML = filtered.map((m) => {
+          const priceLabel = m.hidePrice ? "Hidden Price" : `₹${escapeHtml(m.price ?? 0)}`;
+          return `
+            <div class="plan-card" style="background: ${escapeHtml(m.color || "#d4af37")};">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px;">
+                <span class="badge" style="background: rgba(0,0,0,0.22); color: #fff;">${escapeHtml(m.validity || "")}</span>
+                <span class="badge" style="background: rgba(255,255,255,0.9); color: #1e1e2d;">${escapeHtml(m.status || "Active")}</span>
+              </div>
+              <h3 style="margin: 12px 0 4px 0; font-size: 20px;">${escapeHtml(m.name)}</h3>
+              <div style="font-size: 18px; font-weight: 700;">${priceLabel}</div>
+              <div style="font-size: 12px; opacity: 0.92; margin-top: 6px;">Tax: ${escapeHtml(m.tax || "No Tax")} • Sell-by: ${escapeHtml(m.sellBy || "")}</div>
+              ${m.complimentary ? `<div style="font-size: 12px; opacity: 0.92;">Complimentary: ${escapeHtml(m.complimentary)}</div>` : ""}
+              ${Number(m.prepaidBalance || 0) > 0 ? `<div style="font-size: 12px; opacity: 0.92;">Prepaid Balance: ₹${escapeHtml(m.prepaidBalance)}</div>` : ""}
+              <div style="margin-top: 12px; display: flex; gap: 6px;">
+                <button type="button" class="btn btn-sm btn-outline edit-m-btn" data-id="${escapeHtml(m.id)}">Edit</button>
+                <button type="button" class="btn btn-sm btn-danger del-m-btn" data-id="${escapeHtml(m.id)}">Delete</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      grid.querySelectorAll(".edit-m-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const m = membershipsList.find((x) => x.id === btn.dataset.id);
+          if (!m) return;
+          document.getElementById("membershipModalTitle").textContent = "Edit Membership Plan";
+          document.getElementById("editMembershipDocId").value = m.id;
+          document.getElementById("membershipNameInput").value = m.name || "";
+          document.getElementById("membershipValiditySelect").value = m.validity || "6 Months (180 Days)";
+          document.getElementById("membershipSellByInput").value = m.sellBy || "2026-12-31";
+          document.getElementById("membershipPriceInput").value = m.price ?? 0;
+          document.getElementById("membershipTaxSelect").value = m.tax || "No Tax";
+          document.getElementById("membershipColorInput").value = m.color || "#d4af37";
+          document.getElementById("membershipComplimentaryInput").value = m.complimentary || "";
+          document.getElementById("membershipPrepaidBalanceInput").value = m.prepaidBalance ?? 0;
+          document.getElementById("membershipStatusSelect").value = m.status || "Active";
+          document.getElementById("membershipHidePriceCheckbox").checked = Boolean(m.hidePrice);
+          document.getElementById("membershipHidePlanCheckbox").checked = Boolean(m.hideMembership);
+          document.getElementById("membershipFormError").style.display = "none";
+          document.getElementById("membershipModal").style.display = "flex";
+        });
+      });
+
+      grid.querySelectorAll(".del-m-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          if (!currentUser || !activeSalonOwnerUid) return;
+          if (confirm("Delete this membership plan?")) {
+            await deleteDoc(doc(db, "users", activeSalonOwnerUid, "memberships", btn.dataset.id));
+          }
+        });
+      });
+
+      if (selectEl) {
+        selectEl.innerHTML = membershipsList.map((m) => `<option value="${escapeHtml(m.name)}">${escapeHtml(m.name)} (₹${escapeHtml(m.price ?? 0)})</option>`).join("");
+      }
+
+      if (assignBody) {
+        if (!memberAssignmentsList.length) {
+          assignBody.innerHTML = `<tr><td colspan="6" style="color: #7e8299; padding: 14px;">No members assigned yet.</td></tr>`;
+        } else {
+          assignBody.innerHTML = memberAssignmentsList.map((ma) => `
+            <tr>
+              <td><strong>${escapeHtml(ma.memberName)}</strong></td>
+              <td>${escapeHtml(ma.phone)}</td>
+              <td>${escapeHtml(ma.planName)}</td>
+              <td>${escapeHtml(ma.expires)}</td>
+              <td>₹${escapeHtml(ma.balance ?? 0)}</td>
+              <td><span class="badge badge-active">${escapeHtml(ma.status || "Active")}</span></td>
+            </tr>
+          `).join("");
+        }
+      }
     }
 
     async function setupWorkspaceForUser(user) {
